@@ -92,7 +92,7 @@ def main():
     print('%s: %d files' % (os.path.basename(out), len(names)))
     if problems:
         os.remove(out)
-        sys.exit('BUILD FAILED, zip removed: ' % '; '.join(problems))
+        sys.exit('BUILD FAILED, zip removed: ' + '; '.join(problems))
 
 
 if __name__ == '__main__':
