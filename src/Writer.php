@@ -90,17 +90,24 @@ final class Writer
         return (int) $id;
     }
 
-    /** @return array<int,true> ids of grcmanager risks that still exist (SELECT only) */
-    public static function existingRiskIds(): array
+    /**
+     * The grcmanager risks as they are now, keyed by id (SELECT only).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function riskRows(): array
     {
         global $DB;
 
-        $ids = [];
-        foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Risk::getTable()]) as $row) {
-            $ids[(int) $row['id']] = true;
+        $rows = [];
+        foreach ($DB->request([
+            'SELECT' => ['id', 'title', 'treatment', 'status', 'users_id', 'date_mod'],
+            'FROM'   => Risk::getTable(),
+        ]) as $row) {
+            $rows[(int) $row['id']] = $row;
         }
 
-        return $ids;
+        return $rows;
     }
 
     /** @return string 'ok' | 'gone' (deleted in grcmanager) | 'failed' */

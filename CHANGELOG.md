@@ -1,5 +1,23 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc6 — 2026-11-14 (release candidate)
+
+`risk_sync` is now a real two-way sync (user decision: same risk, same source). It replaces the rc5
+one-way rule for these fields; everything else in rc5 stands.
+
+- Two-way fields: title, treatment, status (open / in treatment / closed), owner. The sync keeps the
+  last synced value of each (`base_json` on the link, added by the upgrade) and compares both sides to it:
+  only one side changed = it flows to the other; both changed = the side whose risk row was modified
+  later wins (tie: riskregister); the link row says which fields conflicted.
+- One-way riskregister -> grcmanager: description, category, rating, residual (the 5x5 and 4x4 scales
+  cannot be mapped back). grcmanager's justification, acceptance, treatment actions and review date are
+  never touched, and `review_date` is not synced either way (it drives reminder mails).
+- A status one side cannot express (riskregister "Treated", grcmanager "accepted") is left alone.
+- Writes into riskregister go through its own `Risk::update()` (`RegisterWriter`), never raw SQL.
+- Closing in riskregister a risk grcmanager refuses to close (Mitigate/Transfer without a treatment
+  action) is reported as failed on the link and retried every run until the action exists.
+- The first run after upgrading rc5 has no base: where the sides differ, the later edit wins.
+
 ## 0.1.0-rc5 — 2026-11-14 (release candidate)
 
 New third source **`risk_sync`**: Risk Register risks are created in grcmanager and kept in step.

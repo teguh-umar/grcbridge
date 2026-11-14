@@ -59,6 +59,7 @@ function plugin_grcbridge_install()
             `riskregister_risks_id` INT UNSIGNED NOT NULL DEFAULT 0,
             `grcmanager_risks_id` INT UNSIGNED NOT NULL DEFAULT 0,
             `source_hash` CHAR(40) NOT NULL DEFAULT '',
+            `base_json` TEXT NULL,
             `state` VARCHAR(16) NOT NULL DEFAULT 'active',
             `last_sync` DATETIME NULL DEFAULT NULL,
             `last_message` VARCHAR(255) NULL DEFAULT NULL,
@@ -66,6 +67,10 @@ function plugin_grcbridge_install()
             UNIQUE KEY `riskregister_risks_id` (`riskregister_risks_id`),
             KEY `grcmanager_risks_id` (`grcmanager_risks_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation");
+    }
+    // 0.1.0-rc6: last synced values per link, for the two-way compare. A table made by rc5 lacks it.
+    if (!$DB->fieldExists($links, 'base_json', false)) {
+        $DB->doQuery("ALTER TABLE `$links` ADD COLUMN `base_json` TEXT NULL AFTER `source_hash`");
     }
     if (countElementsInTable($table, ['source' => 'risk_sync']) === 0) {
         $DB->insert($table, [
