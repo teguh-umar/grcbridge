@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc4 — 2026-11-14 (release candidate)
+
+- `Guards::TESTED_NVD` adds `2.7.0` (the version running on the production VM). Re-run on staging
+  against the real nvd 2.7.0 tree: cron value equals the read-only prototype (228 pairs, 127 distinct
+  CVEs, 7 hosts resolved, 4 without CPE). The lower resolve rate than on 2.7.1-rc1 (9 resolved, 568
+  pairs) is nvd 2.7.0's own Windows Server 2012 R2 classification gap, not a bridge difference.
+
 ## 0.1.0-rc3 — 2026-11-14 (release candidate)
 
 - Settings stay where production has them: Setup > PGN Suite (shared ConfigTab page).
