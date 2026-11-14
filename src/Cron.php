@@ -91,7 +91,12 @@ final class Cron extends \CommonGLPI
         $ctx = [
             'source'           => $source,
             'grc_version'      => $grcVersion,
-            'kri'              => self::loadKriRow((int) ($mapping['kri_id'] ?? 0)),
+            'source_versions'  => [
+                'sac'          => Guards::pluginVersion('sac'),
+                'riskregister' => Guards::pluginVersion('riskregister'),
+                'nvd'          => Guards::pluginVersion('nvd'),
+            ],
+            'kri'            => self::loadKriRow((int) ($mapping['kri_id'] ?? 0)),
             'nvd_has_os_data'  => $source === 'nvd_critical_os' ? self::nvdHasOsData() : true,
         ];
         $guard = Guards::decide($ctx);
@@ -199,8 +204,7 @@ final class Cron extends \CommonGLPI
 
     private static function grcmanagerVersion(): string
     {
-        $info = Plugin::getInfo('grcmanager');
-        return is_array($info) ? (string) ($info['version'] ?? '') : '';
+        return Guards::pluginVersion('grcmanager');
     }
 
     private static function loadKriRow(int $kriId): ?array

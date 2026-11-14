@@ -12,6 +12,49 @@ use \Plugin;
 final class Guards
 {
     public const TESTED_GRCMANAGER = ['2.40.0'];
+    /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
+    public const TESTED_SAC          = ['1.8.0'];
+    public const TESTED_RISKREGISTER = ['2.1.0'];
+    public const TESTED_NVD          = ['2.6.0'];
+
+    /**
+     * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
+     * raises a User Warning for a plugin whose setup is not loaded, so ask only active ones.
+     */
+    public static function pluginVersion(string $plugin): string
+    {
+        if (!Plugin::isPluginActive($plugin)) {
+            return '';
+        }
+        $info = Plugin::getInfo($plugin);
+
+        return is_array($info) ? (string) ($info['version'] ?? '') : '';
+    }
+
+    /**
+     * GR-6: the source plugins are on a tested version. PURE.
+     *
+     * @param array<string,string> $versions plugin key => installed version
+     */
+    public static function sourceVersions(string $source, array $versions): array
+    {
+        $need = match ($source) {
+            'sac_eol_pct'     => ['sac' => self::TESTED_SAC, 'riskregister' => self::TESTED_RISKREGISTER],
+            'nvd_critical_os' => ['nvd' => self::TESTED_NVD],
+            default           => null,
+        };
+        if ($need === null) {
+            return ['ok' => false, 'reason' => sprintf('unknown source %s', $source)];
+        }
+        foreach ($need as $plugin => $tested) {
+            $v = (string) ($versions[$plugin] ?? '');
+            if (!in_array($v, $tested, true)) {
+                return ['ok' => false, 'reason' => sprintf('%s %s not tested', $plugin, $v === '' ? '(unknown version)' : $v)];
+            }
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
 
     /** GR-1: grcmanager plugin active, class loadable, recordValue() exists. */
     public static function grcmanagerClasses(): array
@@ -133,6 +176,11 @@ final class Guards
         }
 
         $g = self::sourceClasses($ctx['source']);
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []));
         if (!$g['ok']) {
             return $g;
         }

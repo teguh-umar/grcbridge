@@ -105,10 +105,15 @@ final class ConfigSection
             echo '</div>';
             echo '</div>';
 
+            $canUpdate = Session::haveRight(self::RIGHT, UPDATE);
             echo '<div class="col-md-2">';
             echo '<label class="form-label">&nbsp;</label>';
-            echo '<button type="submit" name="run" class="btn btn-primary w-100">'
-                . __('Run now', 'grcbridge') . '</button>';
+            if ($canUpdate) {
+                echo '<button type="submit" name="save" value="1" class="btn btn-secondary w-100 mb-1">'
+                    . __('Save', 'grcbridge') . '</button>';
+                echo '<button type="submit" name="run" value="1" class="btn btn-primary w-100">'
+                    . __('Run now', 'grcbridge') . '</button>';
+            }
             echo '</div>';
 
             echo '<div class="col-md-2">';
@@ -145,45 +150,25 @@ final class ConfigSection
         global $DB;
 
         $rows = [];
-
-        // grcmanager
-        $grcActive = Plugin::isPluginActive('grcmanager');
-        $grcVersion = self::grcmanagerVersion();
-        $grcTested = in_array($grcVersion, Guards::TESTED_GRCMANAGER, true) ? 'yes' : 'no';
-        $rows[] = ['name' => 'grcmanager', 'version' => $grcVersion, 'ok' => $grcActive && $grcTested,
-            'tested' => $grcTested];
-
-        // sac
-        $sacActive = Plugin::isPluginActive('sac');
-        $sacVersion = self::pluginVersion('sac');
-        $rows[] = ['name' => 'sac', 'version' => $sacVersion, 'ok' => $sacActive,
-            'tested' => $sacVersion === '1.8.0' ? 'yes' : 'no'];
-
-        // riskregister
-        $rrActive = Plugin::isPluginActive('riskregister');
-        $rrVersion = self::pluginVersion('riskregister');
-        $rows[] = ['name' => 'riskregister', 'version' => $rrVersion, 'ok' => $rrActive,
-            'tested' => $rrVersion === '2.1.0' ? 'yes' : 'no'];
-
-        // nvd
-        $nvdActive = Plugin::isPluginActive('nvd');
-        $nvdVersion = self::pluginVersion('nvd');
-        $rows[] = ['name' => 'nvd', 'version' => $nvdVersion, 'ok' => $nvdActive,
-            'tested' => $nvdVersion === '2.6.0' ? 'yes' : 'no'];
+        $tested = [
+            'grcmanager'   => Guards::TESTED_GRCMANAGER,
+            'sac'          => Guards::TESTED_SAC,
+            'riskregister' => Guards::TESTED_RISKREGISTER,
+            'nvd'          => Guards::TESTED_NVD,
+        ];
+        foreach ($tested as $plugin => $list) {
+            $active  = Plugin::isPluginActive($plugin);
+            $version = Guards::pluginVersion($plugin);
+            $isTested = in_array($version, $list, true);
+            $rows[] = [
+                'name'    => $plugin,
+                'version' => $version,
+                'ok'      => $active && $isTested,
+                'tested'  => $isTested ? 'yes (' . implode(', ', $list) . ')' : 'no (tested: ' . implode(', ', $list) . ')',
+            ];
+        }
 
         return $rows;
-    }
-
-    private static function pluginVersion(string $plugin): string
-    {
-        $info = Plugin::getInfo($plugin);
-        return is_array($info) ? (string) ($info['version'] ?? '') : '';
-    }
-
-    private static function grcmanagerVersion(): string
-    {
-        $info = Plugin::getInfo('grcmanager');
-        return is_array($info) ? (string) ($info['version'] ?? '') : '';
     }
 
     /** @return list<array> KRIs with source=manual and is_active=1 */
@@ -191,7 +176,8 @@ final class ConfigSection
     {
         global $DB;
         $out = [];
-        if (!class_exists('\GlpiPlugin\Grcmanager\RiskIndicator', false)) {
+        // Autoload on purpose: the class is not loaded yet on this request.
+        if (!Plugin::isPluginActive('grcmanager') || !class_exists('\GlpiPlugin\Grcmanager\RiskIndicator')) {
             return $out;
         }
         $kriTable = \GlpiPlugin\Grcmanager\RiskIndicator::getTable();

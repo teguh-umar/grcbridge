@@ -57,26 +57,27 @@ final class NvdCriticalOs
         $resolved = 0;
         $unresolved = 0;
 
-        $scoped = \PluginNvdDatabaseutils::getScopedStateIDs();
-        $where = ['itemtype' => 'Computer'];
-        if ($scoped !== []) {
-            // Computers whose states_id is in the scoped list; when the list is
-            // empty there is no state-based exclusion (nvd default).
-            $where['states_id'] = $scoped;
-        }
+        // nvd's own scope: when states are configured, only Computers in those states
+        // count (like nvd's collectors). states_id lives on glpi_computers, NOT on
+        // glpi_items_operatingsystems. Empty list = no state exclusion.
+        $scoped = (array) \PluginNvdDatabaseutils::getScopedStateIDs();
 
         foreach ($DB->request([
             'SELECT' => ['items_id', 'operatingsystems_id', 'operatingsystemversions_id',
                          'operatingsystemkernelversions_id', 'operatingsystemservicepacks_id'],
             'FROM'   => 'glpi_items_operatingsystems',
-            'WHERE'  => $where,
+            'WHERE'  => ['itemtype' => 'Computer'],
         ]) as $row) {
             $computerId = (int) $row['items_id'];
 
-            // Computer must be non-deleted, non-template.
+            // Computer must be non-deleted, non-template (and in nvd's scoped states).
+            $computerWhere = ['id' => $computerId, 'is_deleted' => 0, 'is_template' => 0];
+            if ($scoped !== []) {
+                $computerWhere['states_id'] = $scoped;
+            }
             $c = $DB->request([
                 'FROM'  => 'glpi_computers',
-                'WHERE' => ['id' => $computerId, 'is_deleted' => 0, 'is_template' => 0],
+                'WHERE' => $computerWhere,
             ]);
             if (!count($c)) {
                 continue;

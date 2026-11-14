@@ -60,6 +60,27 @@ check('GR-5 nvd has OS data passes', $g['ok']);
 $g = Guards::nvdFresh(false, 'sac_eol_pct');
 check('GR-5 nvd freshness not applied to sac', $g['ok']);
 
+// ---- GR-6: source plugins on a tested version (pure) ----
+$ok = ['sac' => '1.8.0', 'riskregister' => '2.1.0', 'nvd' => '2.6.0'];
+check('GR-6 sac source, tested versions pass', Guards::sourceVersions('sac_eol_pct', $ok)['ok']);
+check('GR-6 nvd source, tested version passes', Guards::sourceVersions('nvd_critical_os', $ok)['ok']);
+
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.9.0', 'riskregister' => '2.1.0']);
+check('GR-6 untested sac fails', !$g['ok'] && str_contains($g['reason'], 'sac 1.9.0 not tested'));
+
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => '2.2.0']);
+check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.2.0'));
+
+$g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
+check('GR-6 nvd 2.7.1-rc1 is NOT tested yet (orchestrator adds after re-run)', !$g['ok']);
+
+$g = Guards::sourceVersions('nvd_critical_os', []);
+check('GR-6 unknown nvd version fails', !$g['ok'] && str_contains($g['reason'], 'unknown version'));
+
+check('GR-6 nvd versions do not leak into sac source',
+    !Guards::sourceVersions('sac_eol_pct', ['nvd' => '2.6.0'])['ok']);
+check('GR-6 unknown source fails', !Guards::sourceVersions('x', $ok)['ok']);
+
 // ---- decide(): full table ----
 // Offline, Plugin::isPluginActive() always returns false, so decide() cannot
 // reach the all-green path. Verify it fails gracefully at the first guard.

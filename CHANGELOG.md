@@ -23,5 +23,15 @@ owner and the CISO group). A red value from the bridge can send real mail in pro
 documented here; admins should give each bridged KRI an owner and set thresholds in
 grcmanager before mapping.
 
+Guards (a mapping is skipped, never written, with the reason in the mapping row): grcmanager
+active + `recordValue()` present + version in the tested list (2.40.0); source plugins active and
+on a tested version (sac 1.8.0, riskregister 2.1.0, nvd 2.6.0); the mapped KRI exists, is `manual`
+and active; nvd has OS data. The tested lists are code (`Guards::TESTED_*`), extended only with a
+new RC.
+
+Settings (Setup > PGN Suite > GRC Bridge): per mapping a KRI dropdown (manual, active KRIs only),
+Active, **Save** and **Run now**. Both buttons need UPDATE on `plugin_grcbridge_config`; READ shows
+the page without buttons. Save validates the KRI server-side and forces Active off when no KRI is chosen.
+
 Guard state, last run/status/value/message are tracked in `glpi_plugin_grcbridge_mappings`.
 Uninstall keeps the table; reinstall reuses it.
