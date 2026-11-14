@@ -1,5 +1,13 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc8 — 2026-11-15 (release candidate)
+
+`Guards::TESTED_GRCMANAGER` adds `2.46.0` (upstream released 2.41.0 to 2.46.0 on 2026-11-13/14). No other change.
+
+- Checked against the release zip (SHA-256 `d8889eba…59a8`): `RiskIndicator`, `RiskIndicatorValue` and `KriAlert` are byte-identical to 2.40.0; `Risk` only gains an `external_ref` column/field (CSV import, additive).
+- Re-run on staging after the grcmanager upgrade: all five mappings give the same values as on 2.40.0 (sac 15.79, nvd 228, backup 75.00, drill 2, risk_sync links unchanged, same expected refused close).
+- grcmanager 2.46.0 can import/export its own risk register as CSV. It does not touch the `risk_sync` link (the bridge keys on its own link table, not `external_ref`).
+
 ## 0.1.0-rc7 — 2026-11-14 (release candidate)
 
 Two more one-way KRI sources (approved by the orchestrator and the user, 2026-11-14), both reading the

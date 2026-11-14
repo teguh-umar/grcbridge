@@ -17,6 +17,8 @@ check('GR-1 reason names grcmanager plugin', str_contains($g['reason'], 'grcmana
 // ---- GR-2: grcmanager version ----
 $g = Guards::grcmanagerVersion('2.40.0');
 check('GR-2 version 2.40.0 is tested', $g['ok'] && $g['reason'] === '');
+check('GR-2 version 2.46.0 is tested', Guards::grcmanagerVersion('2.46.0')['ok']);
+check('GR-2 version 2.47.0 is NOT tested', !Guards::grcmanagerVersion('2.47.0')['ok']);
 
 $g = Guards::grcmanagerVersion('2.39.0');
 check('GR-2 version 2.39.0 is NOT tested', !$g['ok']);
