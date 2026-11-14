@@ -1,0 +1,152 @@
+<?php
+// src/Guards.php — pure guard decision table. No DB writes; DB reads are done by
+// the caller and passed in. Testable offline.
+namespace GlpiPlugin\Grcbridge;
+
+use Plugin;
+
+/**
+ * Guard decisions for one mapping. Every guard returns ['ok' => bool, 'reason' => string].
+ * decide() runs the full table and short-circuits on the first failure.
+ */
+final class Guards
+{
+    public const TESTED_GRCMANAGER = ['2.40.0'];
+
+    /** GR-1: grcmanager plugin active, class loadable, recordValue() exists. */
+    public static function grcmanagerClasses(): array
+    {
+        if (!Plugin::isPluginActive('grcmanager')) {
+            return ['ok' => false, 'reason' => 'grcmanager plugin not active'];
+        }
+        if (!class_exists('\GlpiPlugin\Grcmanager\RiskIndicator', false)) {
+            return ['ok' => false, 'reason' => 'grcmanager RiskIndicator class missing'];
+        }
+        if (!method_exists('\GlpiPlugin\Grcmanager\RiskIndicator', 'recordValue')) {
+            return ['ok' => false, 'reason' => 'grcmanager RiskIndicator::recordValue() missing'];
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /** GR-2: grcmanager version is in the tested list. */
+    public static function grcmanagerVersion(string $version): array
+    {
+        if (!in_array($version, self::TESTED_GRCMANAGER, true)) {
+            return ['ok' => false, 'reason' => sprintf('grcmanager %s not tested', $version)];
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /** GR-3: source-plugin classes exist for the given source. */
+    public static function sourceClasses(string $source): array
+    {
+        switch ($source) {
+            case 'sac_eol_pct':
+                if (!Plugin::isPluginActive('sac')) {
+                    return ['ok' => false, 'reason' => 'sac plugin not active'];
+                }
+                if (!Plugin::isPluginActive('riskregister')) {
+                    return ['ok' => false, 'reason' => 'riskregister plugin not active'];
+                }
+                if (!class_exists('\GlpiPlugin\Riskregister\Finding', false)) {
+                    return ['ok' => false, 'reason' => 'riskregister Finding class missing'];
+                }
+                if (!class_exists('\GlpiPlugin\Riskregister\Finding_Item', false)) {
+                    return ['ok' => false, 'reason' => 'riskregister Finding_Item class missing'];
+                }
+                break;
+
+            case 'nvd_critical_os':
+                if (!Plugin::isPluginActive('nvd')) {
+                    return ['ok' => false, 'reason' => 'nvd plugin not active'];
+                }
+                if (!class_exists('PluginNvdCpe', false)) {
+                    return ['ok' => false, 'reason' => 'nvd PluginNvdCpe class missing'];
+                }
+                if (!class_exists('PluginNvdDatabaseutils', false)) {
+                    return ['ok' => false, 'reason' => 'nvd PluginNvdDatabaseutils class missing'];
+                }
+                if (!class_exists('PluginNvdCverecord', false)) {
+                    return ['ok' => false, 'reason' => 'nvd PluginNvdCverecord class missing'];
+                }
+                break;
+
+            default:
+                return ['ok' => false, 'reason' => sprintf('unknown source %s', $source)];
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /** GR-4: the mapped KRI exists, source=manual, is_active=1. $kri is null when unmapped. */
+    public static function kriAttributes(?array $kri): array
+    {
+        if ($kri === null || (int) ($kri['kri_id'] ?? 0) <= 0) {
+            return ['ok' => false, 'reason' => 'KRI not mapped'];
+        }
+        if ((string) ($kri['source'] ?? '') !== 'manual') {
+            return ['ok' => false, 'reason' => sprintf('KRI #%d is not manual', (int) $kri['kri_id'])];
+        }
+        if ((int) ($kri['is_active'] ?? 0) !== 1) {
+            return ['ok' => false, 'reason' => sprintf('KRI #%d is inactive', (int) $kri['kri_id'])];
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /** GR-5: nvd freshness — only relevant for nvd_critical_os. */
+    public static function nvdFresh(bool $hasOsData, string $source): array
+    {
+        if ($source !== 'nvd_critical_os') {
+            return ['ok' => true, 'reason' => ''];
+        }
+        if (!$hasOsData) {
+            return ['ok' => false, 'reason' => 'nvd has no OS data yet'];
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /**
+     * Full decision table for one mapping.
+     *
+     * @param array{
+     *   source: string,
+     *   grc_version: string,
+     *   kri: array|null,
+     *   nvd_has_os_data: bool,
+     * } $ctx
+     * @return array{ok: bool, reason: string}
+     */
+    public static function decide(array $ctx): array
+    {
+        $g = self::grcmanagerClasses();
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        $g = self::grcmanagerVersion($ctx['grc_version']);
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        $g = self::sourceClasses($ctx['source']);
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        $g = self::kriAttributes($ctx['kri']);
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        $g = self::nvdFresh($ctx['nvd_has_os_data'] ?? false, $ctx['source']);
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+}

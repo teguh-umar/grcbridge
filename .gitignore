@@ -1,0 +1,21 @@
+# Business data — never tracked (suite convention, §0)
+*.xlsx
+*.xls
+*.csv
+
+# VM/production-only config (suite convention, §0 rule 7)
+config/
+files/
+
+# Local tooling
+vendor/
+node_modules/
+.vscode/
+*.code-workspace
+.claude/
+
+# Built release zips — live at repo root (suite convention), not tracked
+*.zip
+
+# Superpowers / session tooling (suite convention)
+.superpowers/

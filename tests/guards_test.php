@@ -1,0 +1,91 @@
+<?php
+// tests/guards_test.php — pure guard decision table, offline.
+require __DIR__ . '/bootstrap.php';
+require GRCBRIDGE_ROOT . '/src/Guards.php';
+
+use GlpiPlugin\Grcbridge\Guards;
+
+// ---- GR-1: grcmanager classes ----
+// (class_exists with autoload=false; Plugin::isPluginActive does not exist offline,
+//  so we simulate by checking what the method returns when the class is missing.)
+
+// The class does not exist offline -> guard fails.
+$g = Guards::grcmanagerClasses();
+check('GR-1 grcmanager classes fail offline (class missing)', !$g['ok']);
+check('GR-1 reason names grcmanager plugin', str_contains($g['reason'], 'grcmanager plugin not active'));
+
+// ---- GR-2: grcmanager version ----
+$g = Guards::grcmanagerVersion('2.40.0');
+check('GR-2 version 2.40.0 is tested', $g['ok'] && $g['reason'] === '');
+
+$g = Guards::grcmanagerVersion('2.39.0');
+check('GR-2 version 2.39.0 is NOT tested', !$g['ok']);
+check('GR-2 reason names the version', str_contains($g['reason'], '2.39.0'));
+
+// ---- GR-3: source classes ----
+$g = Guards::sourceClasses('sac_eol_pct');
+check('GR-3 sac classes fail offline', !$g['ok']);
+
+$g = Guards::sourceClasses('nvd_critical_os');
+check('GR-3 nvd classes fail offline', !$g['ok']);
+
+$g = Guards::sourceClasses('unknown_source');
+check('GR-3 unknown source fails', !$g['ok']);
+
+// ---- GR-4: KRI attributes ----
+$g = Guards::kriAttributes(null);
+check('GR-4 null KRI fails', !$g['ok']);
+check('GR-4 null KRI reason', str_contains($g['reason'], 'not mapped'));
+
+$g = Guards::kriAttributes(['kri_id' => 0, 'source' => 'manual', 'is_active' => 1]);
+check('GR-4 kri_id=0 fails', !$g['ok']);
+
+$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'automatic', 'is_active' => 1]);
+check('GR-4 non-manual source fails', !$g['ok']);
+
+$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'manual', 'is_active' => 0]);
+check('GR-4 inactive KRI fails', !$g['ok']);
+
+$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'manual', 'is_active' => 1]);
+check('GR-4 active manual KRI passes', $g['ok'] && $g['reason'] === '');
+
+// ---- GR-5: nvd freshness ----
+$g = Guards::nvdFresh(false, 'nvd_critical_os');
+check('GR-5 nvd no OS data fails', !$g['ok']);
+check('GR-5 reason', str_contains($g['reason'], 'no OS data yet'));
+
+$g = Guards::nvdFresh(true, 'nvd_critical_os');
+check('GR-5 nvd has OS data passes', $g['ok']);
+
+$g = Guards::nvdFresh(false, 'sac_eol_pct');
+check('GR-5 nvd freshness not applied to sac', $g['ok']);
+
+// ---- decide(): full table ----
+// Offline, Plugin::isPluginActive() always returns false, so decide() cannot
+// reach the all-green path. Verify it fails gracefully at the first guard.
+$d = Guards::decide([
+    'source'          => 'sac_eol_pct',
+    'grc_version'     => '2.40.0',
+    'kri'             => ['kri_id' => 5, 'source' => 'manual', 'is_active' => 1],
+    'nvd_has_os_data' => true,
+]);
+check('decide fails at grcmanager plugin guard offline', !$d['ok']);
+check('decide reason names grcmanager plugin', str_contains($d['reason'], 'grcmanager plugin not active'));
+
+$d = Guards::decide([
+    'source'          => 'sac_eol_pct',
+    'grc_version'     => '9.9.9',
+    'kri'             => ['kri_id' => 5, 'source' => 'manual', 'is_active' => 1],
+    'nvd_has_os_data' => true,
+]);
+check('decide bad grc version fails first', !$d['ok']);
+
+$d = Guards::decide([
+    'source'          => 'sac_eol_pct',
+    'grc_version'     => '2.40.0',
+    'kri'             => null,
+    'nvd_has_os_data' => true,
+]);
+check('decide unmapped KRI fails', !$d['ok']);
+
+done();
