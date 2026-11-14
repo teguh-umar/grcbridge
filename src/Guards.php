@@ -16,6 +16,9 @@ final class Guards
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0'];
     public const TESTED_NVD          = ['2.6.0', '2.7.0', '2.7.1-rc1'];
+    /** backupinfo 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog (git diff v0.5.1-rc2 v0.5.1). */
+    public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1'];
+    public const TESTED_DRILLREPORT  = ['1.0.0'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -42,6 +45,8 @@ final class Guards
             'sac_eol_pct'     => ['sac' => self::TESTED_SAC, 'riskregister' => self::TESTED_RISKREGISTER],
             'nvd_critical_os' => ['nvd' => self::TESTED_NVD],
             'risk_sync'       => ['riskregister' => self::TESTED_RISKREGISTER],
+            'backup_unprotected_pct' => ['backupinfo' => self::TESTED_BACKUPINFO],
+            'drill_overdue_actions'  => ['drillreport' => self::TESTED_DRILLREPORT],
             default           => null,
         };
         if ($need === null) {
@@ -114,6 +119,26 @@ final class Guards
                 }
                 if (!class_exists('PluginNvdCverecord')) {
                     return ['ok' => false, 'reason' => 'nvd PluginNvdCverecord class missing'];
+                }
+                break;
+
+            case 'backup_unprotected_pct':
+                if (!Plugin::isPluginActive('backupinfo')) {
+                    return ['ok' => false, 'reason' => 'backupinfo plugin not active'];
+                }
+                foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
+                    if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
+                        return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
+                    }
+                }
+                break;
+
+            case 'drill_overdue_actions':
+                if (!Plugin::isPluginActive('drillreport')) {
+                    return ['ok' => false, 'reason' => 'drillreport plugin not active'];
+                }
+                if (!class_exists('\\GlpiPlugin\\Drillreport\\Action')) {
+                    return ['ok' => false, 'reason' => 'drillreport Action class missing'];
                 }
                 break;
 

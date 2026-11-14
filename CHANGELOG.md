@@ -1,5 +1,21 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc7 — 2026-11-14 (release candidate)
+
+Two more one-way KRI sources (approved by the orchestrator and the user, 2026-11-14), both reading the
+source plugin's own tables or public API, read-only:
+
+- `backup_unprotected_pct`: % of mandatory-backup Computers with no current backup. Uses backupinfo's
+  `Policy::mandatoryIds()`, `DbObjectStore::matched()`, `Rpo::fromConfig()` and `Policy::countCoverage()` (the
+  Coverage page's own rule, without the session entity filter); deleted/template Computers excluded.
+  An empty policy list writes nothing (skipped). Unit `%`, higher is worse.
+- `drill_overdue_actions`: number of overdue DR-drill improvement actions, with drillreport's own
+  ActionFollowup definition (date_due before today, status open/in_progress, drill not deleted).
+  Higher is worse; 0 is written (a real value).
+- Guards: backupinfo `0.5.1-rc2` and `0.5.1` (the two differ only in the version string and changelog),
+  drillreport `1.0.0`. Seeded inactive and unmapped on install and on upgrade; an admin maps each to a
+  manual KRI like the others.
+
 ## 0.1.0-rc6 — 2026-11-14 (release candidate)
 
 `risk_sync` is now a real two-way sync (user decision: same risk, same source). It replaces the rc5

@@ -9,6 +9,8 @@
 // Uses $automatic = true (stored is_automatic = 1).
 namespace GlpiPlugin\Grcbridge;
 
+use GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct;
+use GlpiPlugin\Grcbridge\Aggregate\DrillOverdueActions;
 use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
 use GlpiPlugin\Grcbridge\Aggregate\SacEolPercent;
 use GlpiPlugin\Grcbridge\Guards;
@@ -26,7 +28,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE and Risk Register risks into grcmanager', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup and drill KRIs, and Risk Register risks into grcmanager', 'grcbridge')],
             default   => [],
         };
     }
@@ -39,7 +41,7 @@ final class Cron extends \CommonGLPI
     public static function cronPushKri(\CronTask $task): int
     {
         $ran = 0;
-        foreach (['sac_eol_pct', 'nvd_critical_os', 'risk_sync'] as $source) {
+        foreach (['sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions', 'risk_sync'] as $source) {
             try {
                 $res = self::runMappingBySource($source);
                 $ran++;
@@ -95,6 +97,8 @@ final class Cron extends \CommonGLPI
                 'sac'          => Guards::pluginVersion('sac'),
                 'riskregister' => Guards::pluginVersion('riskregister'),
                 'nvd'          => Guards::pluginVersion('nvd'),
+                'backupinfo'   => Guards::pluginVersion('backupinfo'),
+                'drillreport'  => Guards::pluginVersion('drillreport'),
             ],
             'kri'            => self::loadKriRow((int) ($mapping['kri_id'] ?? 0)),
             'nvd_has_os_data'  => $source === 'nvd_critical_os' ? self::nvdHasOsData() : true,
@@ -111,6 +115,10 @@ final class Cron extends \CommonGLPI
                 $res = self::runSacEol($mapping, $mappingId);
             } elseif ($source === 'risk_sync') {
                 $res = RiskSync::run();
+            } elseif ($source === 'backup_unprotected_pct') {
+                $res = self::runBackupUnprotected($mapping, $mappingId);
+            } elseif ($source === 'drill_overdue_actions') {
+                $res = self::runDrillOverdue($mapping, $mappingId);
             } else {
                 $res = self::runNvdCriticalOs($mapping, $mappingId);
             }
@@ -177,6 +185,30 @@ final class Cron extends \CommonGLPI
             'value' => (float) $result['value'],
             'message'=> $write['message'],
         ];
+    }
+
+    private static function runBackupUnprotected(array $mapping, int $mappingId): array
+    {
+        $result = BackupUnprotectedPct::calculate(BackupUnprotectedPct::read());
+
+        if ($result['value'] === null) {
+            Toolbox::logInFile('grcbridge', 'backup_unprotected_pct: ' . $result['message'] . "\n");
+            return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $result['message']];
+        }
+
+        $write = Writer::write($mapping, (float) $result['value'], date('Y-m-d'), $result['message']);
+
+        return ['ok' => $write['ok'], 'status' => $write['status'], 'value' => (float) $result['value'],
+            'message' => $write['message'] . ' (' . $result['message'] . ')'];
+    }
+
+    private static function runDrillOverdue(array $mapping, int $mappingId): array
+    {
+        $result = DrillOverdueActions::calculate(DrillOverdueActions::read(date('Y-m-d')));
+        $write  = Writer::write($mapping, $result['value'], date('Y-m-d'), $result['message']);
+
+        return ['ok' => $write['ok'], 'status' => $write['status'], 'value' => $result['value'],
+            'message' => $write['message'] . ' (' . $result['message'] . ')'];
     }
 
     private static function runNvdCriticalOs(array $mapping, int $mappingId): array

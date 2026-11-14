@@ -162,6 +162,8 @@ final class ConfigSection
             'sac'          => Guards::TESTED_SAC,
             'riskregister' => Guards::TESTED_RISKREGISTER,
             'nvd'          => Guards::TESTED_NVD,
+            'backupinfo'   => Guards::TESTED_BACKUPINFO,
+            'drillreport'  => Guards::TESTED_DRILLREPORT,
         ];
         foreach ($tested as $plugin => $list) {
             $active  = Plugin::isPluginActive($plugin);

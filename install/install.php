@@ -72,6 +72,15 @@ function plugin_grcbridge_install()
     if (!$DB->fieldExists($links, 'base_json', false)) {
         $DB->doQuery("ALTER TABLE `$links` ADD COLUMN `base_json` TEXT NULL AFTER `source_hash`");
     }
+    // rc7: two more KRI sources, seeded inactive and unmapped (idempotent, also on upgrade).
+    foreach (['backup_unprotected_pct', 'drill_overdue_actions'] as $kriSource) {
+        if (countElementsInTable($table, ['source' => $kriSource]) === 0) {
+            $DB->insert($table, [
+                'source' => $kriSource, 'kri_id' => 0, 'is_active' => 0,
+                'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+            ]);
+        }
+    }
     if (countElementsInTable($table, ['source' => 'risk_sync']) === 0) {
         $DB->insert($table, [
             'source' => 'risk_sync', 'kri_id' => 0, 'is_active' => 0,
