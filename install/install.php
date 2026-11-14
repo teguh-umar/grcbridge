@@ -79,18 +79,3 @@ function plugin_grcbridge_install()
 
     return true;
 }
-
-/**
- * Uninstall hook: keep the mappings table (it is never dropped on uninstall),
- * only remove the config right.
- *
- * @return bool
- */
-function plugin_grcbridge_uninstall()
-{
-    foreach (\GlpiPlugin\Grcbridge\RightDefinition::names() as $right) {
-        ProfileRight::deleteProfileRights([$right]);
-    }
-
-    return true;
-}

@@ -13,6 +13,7 @@ use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
 use GlpiPlugin\Grcbridge\Aggregate\SacEolPercent;
 use GlpiPlugin\Grcbridge\Guards;
 use GlpiPlugin\Grcbridge\Writer;
+use \Plugin;
 use Toolbox;
 
 final class Cron extends \CommonGLPI

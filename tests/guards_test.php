@@ -40,13 +40,13 @@ check('GR-4 null KRI reason', str_contains($g['reason'], 'not mapped'));
 $g = Guards::kriAttributes(['kri_id' => 0, 'source' => 'manual', 'is_active' => 1]);
 check('GR-4 kri_id=0 fails', !$g['ok']);
 
-$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'automatic', 'is_active' => 1]);
+$g = Guards::kriAttributes(['id' => 5, 'source' => 'automatic', 'is_active' => 1]);
 check('GR-4 non-manual source fails', !$g['ok']);
 
-$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'manual', 'is_active' => 0]);
+$g = Guards::kriAttributes(['id' => 5, 'source' => 'manual', 'is_active' => 0]);
 check('GR-4 inactive KRI fails', !$g['ok']);
 
-$g = Guards::kriAttributes(['kri_id' => 5, 'source' => 'manual', 'is_active' => 1]);
+$g = Guards::kriAttributes(['id' => 5, 'source' => 'manual', 'is_active' => 1]);
 check('GR-4 active manual KRI passes', $g['ok'] && $g['reason'] === '');
 
 // ---- GR-5: nvd freshness ----

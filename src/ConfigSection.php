@@ -6,11 +6,11 @@
 // last run/status/value/message, and a "Run now" button that posts to front/cron.php.
 namespace GlpiPlugin\Grcbridge;
 
-use Config;
-use Html;
-use Plugin;
-use Session;
-use Toolbox;
+use \Config;
+use \Html;
+use \Plugin;
+use \Session;
+use \Toolbox;
 
 final class ConfigSection
 {
@@ -194,9 +194,10 @@ final class ConfigSection
         if (!class_exists('\GlpiPlugin\Grcmanager\RiskIndicator', false)) {
             return $out;
         }
+        $kriTable = \GlpiPlugin\Grcmanager\RiskIndicator::getTable();
         foreach ($DB->request([
             'SELECT' => ['id', 'name', 'entities_id', 'unit', 'source', 'is_active'],
-            'FROM'   => '\GlpiPlugin\Grcmanager\RiskIndicator::getTable()',
+            'FROM'   => $kriTable,
             'WHERE'  => ['source' => 'manual', 'is_active' => 1],
         ]) as $row) {
             $out[] = $row;

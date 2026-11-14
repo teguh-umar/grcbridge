@@ -3,7 +3,7 @@
 // the caller and passed in. Testable offline.
 namespace GlpiPlugin\Grcbridge;
 
-use Plugin;
+use \Plugin;
 
 /**
  * Guard decisions for one mapping. Every guard returns ['ok' => bool, 'reason' => string].
@@ -19,7 +19,7 @@ final class Guards
         if (!Plugin::isPluginActive('grcmanager')) {
             return ['ok' => false, 'reason' => 'grcmanager plugin not active'];
         }
-        if (!class_exists('\GlpiPlugin\Grcmanager\RiskIndicator', false)) {
+        if (!class_exists('\GlpiPlugin\Grcmanager\RiskIndicator')) {
             return ['ok' => false, 'reason' => 'grcmanager RiskIndicator class missing'];
         }
         if (!method_exists('\GlpiPlugin\Grcmanager\RiskIndicator', 'recordValue')) {
@@ -50,10 +50,10 @@ final class Guards
                 if (!Plugin::isPluginActive('riskregister')) {
                     return ['ok' => false, 'reason' => 'riskregister plugin not active'];
                 }
-                if (!class_exists('\GlpiPlugin\Riskregister\Finding', false)) {
+                if (!class_exists('\GlpiPlugin\Riskregister\Finding')) {
                     return ['ok' => false, 'reason' => 'riskregister Finding class missing'];
                 }
-                if (!class_exists('\GlpiPlugin\Riskregister\Finding_Item', false)) {
+                if (!class_exists('\GlpiPlugin\Riskregister\Finding_Item')) {
                     return ['ok' => false, 'reason' => 'riskregister Finding_Item class missing'];
                 }
                 break;
@@ -62,13 +62,13 @@ final class Guards
                 if (!Plugin::isPluginActive('nvd')) {
                     return ['ok' => false, 'reason' => 'nvd plugin not active'];
                 }
-                if (!class_exists('PluginNvdCpe', false)) {
+                if (!class_exists('PluginNvdCpe')) {
                     return ['ok' => false, 'reason' => 'nvd PluginNvdCpe class missing'];
                 }
-                if (!class_exists('PluginNvdDatabaseutils', false)) {
+                if (!class_exists('PluginNvdDatabaseutils')) {
                     return ['ok' => false, 'reason' => 'nvd PluginNvdDatabaseutils class missing'];
                 }
-                if (!class_exists('PluginNvdCverecord', false)) {
+                if (!class_exists('PluginNvdCverecord')) {
                     return ['ok' => false, 'reason' => 'nvd PluginNvdCverecord class missing'];
                 }
                 break;
@@ -83,14 +83,14 @@ final class Guards
     /** GR-4: the mapped KRI exists, source=manual, is_active=1. $kri is null when unmapped. */
     public static function kriAttributes(?array $kri): array
     {
-        if ($kri === null || (int) ($kri['kri_id'] ?? 0) <= 0) {
+        if ($kri === null || (int) ($kri['id'] ?? 0) <= 0) {
             return ['ok' => false, 'reason' => 'KRI not mapped'];
         }
         if ((string) ($kri['source'] ?? '') !== 'manual') {
-            return ['ok' => false, 'reason' => sprintf('KRI #%d is not manual', (int) $kri['kri_id'])];
+            return ['ok' => false, 'reason' => sprintf('KRI #%d is not manual', (int) $kri['id'])];
         }
         if ((int) ($kri['is_active'] ?? 0) !== 1) {
-            return ['ok' => false, 'reason' => sprintf('KRI #%d is inactive', (int) $kri['kri_id'])];
+            return ['ok' => false, 'reason' => sprintf('KRI #%d is inactive', (int) $kri['id'])];
         }
 
         return ['ok' => true, 'reason' => ''];
