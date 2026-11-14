@@ -18,7 +18,7 @@ if (!Session::haveRight(RightDefinition::CONFIG, UPDATE)) {
 
 $mappingId = (int) ($_POST['mapping_id'] ?? 0);
 $web       = Plugin::getWebDir('grcbridge');
-$back      = "$web/front/pgnsuite.settings.php?section=grcbridge";
+$back      = "$web/front/settings.php?section=grcbridge";
 
 if ($mappingId <= 0 || (empty($_POST['run']) && empty($_POST['save']))) {
     Html::redirect($back);

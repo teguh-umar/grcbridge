@@ -8,7 +8,7 @@
  * @license GPL-3.0-or-later
  */
 
-define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc2');
+define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc3');
 define('PLUGIN_GRCBRIDGE_MIN_GLPI', '11.0.9');
 define('PLUGIN_GRCBRIDGE_MAX_GLPI', '11.99.99');
 
@@ -51,15 +51,19 @@ function plugin_init_grcbridge(): void
     $PLUGIN_HOOKS['csrf_compliant']['grcbridge'] = true;
 
     // Shared suite config tab in Setup (hub §5 contract).
+    // An older revision loaded by another plugin may lack these members; never fatal.
     if (!class_exists(\GlpiPlugin\Pgnsuite\ConfigTab::class, false)) {
         require_once __DIR__ . '/lib/pgnsuite/ConfigTab.php';
     }
-    \GlpiPlugin\Pgnsuite\ConfigTab::register();
-    $PLUGIN_HOOKS[\GlpiPlugin\Pgnsuite\ConfigTab::HOOK]['grcbridge']
-        = \GlpiPlugin\Grcbridge\ConfigSection::class . '::section';
+    if (method_exists(\GlpiPlugin\Pgnsuite\ConfigTab::class, 'register')
+        && defined(\GlpiPlugin\Pgnsuite\ConfigTab::class . '::HOOK')) {
+        \GlpiPlugin\Pgnsuite\ConfigTab::register();
+        $PLUGIN_HOOKS[\GlpiPlugin\Pgnsuite\ConfigTab::HOOK]['grcbridge']
+            = \GlpiPlugin\Grcbridge\ConfigSection::class . '::section';
+    }
 
-    // Wrench in Setup > Plugins opens the shared settings page on this section.
-    $PLUGIN_HOOKS['config_page']['grcbridge'] = 'front/pgnsuite.settings.php?section=grcbridge';
+    // Wrench in Setup > Plugins: delegates to the shared Setup > PGN Suite page (falls back if its revision is old).
+    $PLUGIN_HOOKS['config_page']['grcbridge'] = 'front/settings.php?section=grcbridge';
 
     // Cron task registered in plugin_grcbridge_install(); nothing needed here.
 }

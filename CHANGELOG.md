@@ -1,5 +1,13 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc3 — 2026-11-14 (release candidate)
+
+- Settings stay where production has them: Setup > PGN Suite (shared ConfigTab page).
+  New `front/settings.php` (wrench in Setup > Plugins, Save/Run redirect) delegates to that page.
+  If another plugin loaded an older ConfigTab revision first (no `displayPage()`, which made the
+  suite page fatal), it draws the GRC Bridge section alone under the same Setup breadcrumb.
+- `setup.php` registers the section only when the loaded ConfigTab has `register()` and `HOOK`.
+
 ## 0.1.0-rc2 — 2026-11-14 (release candidate)
 
 - `Guards::TESTED_NVD` now lists `2.6.0` and `2.7.1-rc1`. The bridge was re-run against the real
