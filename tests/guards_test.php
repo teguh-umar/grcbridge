@@ -89,7 +89,7 @@ check('GR-6 unknown source fails', !Guards::sourceVersions('x', $ok)['ok']);
 
 // ---- risk_sync source ----
 check('GR-3 risk_sync classes fail offline', !Guards::sourceClasses('risk_sync')['ok']);
-check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.0'])['ok']
+check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.0'])['ok'] && Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.1'])['ok']
     && !Guards::sourceVersions('risk_sync', ['riskregister' => '2.2.0'])['ok']
     && !Guards::sourceVersions('risk_sync', [])['ok']);
 

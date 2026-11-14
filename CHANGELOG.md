@@ -1,5 +1,13 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc9 — 2026-11-15 (release candidate)
+
+`Guards::TESTED_RISKREGISTER` adds `2.1.1` (riskregister final, tag `riskregister-v2.1.1`). No other code change.
+
+- riskregister 2.1.1 vs the 2.1.0 tree: `Risk::update()` and the risk table are unchanged; the new `GrcLink` class only SELECTs `glpi_plugin_grcbridge_risklinks` (`riskregister_risks_id`, `grcmanager_risks_id`, `state`) to show "Also in GRC Manager" on the risk form, so those link columns must stay as they are.
+- Staging 2 (riskregister 2.1.1 + grcmanager 2.46.0 + this build): `GrcLink` reads the links (active, gone); a riskregister edit flows to grcmanager (title with the `[RR-id]` prefix) and a grcmanager edit flows back; the expected refused close is still reported as failed and retried.
+- backupinfo `0.5.1` (final, production target) re-run on staging: `backup_unprotected_pct` = 75.00, same as with `0.5.1-rc2`. `0.5.2-rc1` is not added; only its final will be, after a test.
+
 ## 0.1.0-rc8 — 2026-11-15 (release candidate)
 
 `Guards::TESTED_GRCMANAGER` adds `2.46.0` (upstream released 2.41.0 to 2.46.0 on 2026-11-13/14). No other change.
