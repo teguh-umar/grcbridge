@@ -38,7 +38,9 @@ if (!empty($_POST['save'])) {
     $active = !empty($_POST['is_active']) ? 1 : 0;
     $error  = '';
 
-    if ($kriId > 0) {
+    if ($mapping['source'] === 'risk_sync') {
+        $kriId = 0; // feeds risks, no KRI; Active is allowed without one
+    } elseif ($kriId > 0) {
         $kri = null;
         if (Plugin::isPluginActive('grcmanager') && class_exists('\GlpiPlugin\Grcmanager\RiskIndicator')) {
             $kri = $DB->request([

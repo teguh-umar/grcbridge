@@ -50,6 +50,30 @@ function plugin_grcbridge_install()
         ]);
     }
 
+    // risk_sync (0.1.0-rc5): link table risk -> grcmanager risk, and its mapping row.
+    // Runs on every install/upgrade; both steps are idempotent.
+    $links = 'glpi_plugin_grcbridge_risklinks';
+    if (!$DB->tableExists($links)) {
+        $DB->doQuery("CREATE TABLE `$links` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `riskregister_risks_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `grcmanager_risks_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `source_hash` CHAR(40) NOT NULL DEFAULT '',
+            `state` VARCHAR(16) NOT NULL DEFAULT 'active',
+            `last_sync` DATETIME NULL DEFAULT NULL,
+            `last_message` VARCHAR(255) NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `riskregister_risks_id` (`riskregister_risks_id`),
+            KEY `grcmanager_risks_id` (`grcmanager_risks_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation");
+    }
+    if (countElementsInTable($table, ['source' => 'risk_sync']) === 0) {
+        $DB->insert($table, [
+            'source' => 'risk_sync', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
     // Register the config right; Super-Admin gets full rights on install.
     $new_rights = array_values(array_diff(
         RightDefinition::names(),

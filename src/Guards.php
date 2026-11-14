@@ -41,6 +41,7 @@ final class Guards
         $need = match ($source) {
             'sac_eol_pct'     => ['sac' => self::TESTED_SAC, 'riskregister' => self::TESTED_RISKREGISTER],
             'nvd_critical_os' => ['nvd' => self::TESTED_NVD],
+            'risk_sync'       => ['riskregister' => self::TESTED_RISKREGISTER],
             default           => null,
         };
         if ($need === null) {
@@ -116,6 +117,18 @@ final class Guards
                 }
                 break;
 
+            case 'risk_sync':
+                if (!Plugin::isPluginActive('riskregister')) {
+                    return ['ok' => false, 'reason' => 'riskregister plugin not active'];
+                }
+                if (!class_exists('\GlpiPlugin\Riskregister\Risk')) {
+                    return ['ok' => false, 'reason' => 'riskregister Risk class missing'];
+                }
+                if (!class_exists('\GlpiPlugin\Grcmanager\Risk')) {
+                    return ['ok' => false, 'reason' => 'grcmanager Risk class missing'];
+                }
+                break;
+
             default:
                 return ['ok' => false, 'reason' => sprintf('unknown source %s', $source)];
         }
@@ -185,9 +198,12 @@ final class Guards
             return $g;
         }
 
-        $g = self::kriAttributes($ctx['kri']);
-        if (!$g['ok']) {
-            return $g;
+        // risk_sync feeds risks, not a KRI: no KRI to check.
+        if ($ctx['source'] !== 'risk_sync') {
+            $g = self::kriAttributes($ctx['kri']);
+            if (!$g['ok']) {
+                return $g;
+            }
         }
 
         $g = self::nvdFresh($ctx['nvd_has_os_data'] ?? false, $ctx['source']);

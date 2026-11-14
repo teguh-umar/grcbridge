@@ -1,5 +1,27 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc5 — 2026-11-14 (release candidate)
+
+New third source **`risk_sync`**: Risk Register risks are created in grcmanager and kept in step.
+grcmanager is not modified; every write goes through `Risk::add()` / `update()` (Writer), which also
+computes grcmanager's score and level.
+
+- Ownership by field. The bridge sends only title (`[RR-<id>] name`), description, category,
+  probability/impact and residual. Never sent: treatment, justification, acceptance, treatment actions,
+  `review_date` (it drives grcmanager's reminder mails), status (except closing). A hash of the owned
+  fields is kept per link, so an admin's edit of an owned field survives until the source risk changes.
+- Scale: Risk Register 5x5 is mapped to grcmanager 4x4 so the level grcmanager computes equals the
+  Risk Register level in all 25 cells. Labels are approximate; the description holds the true
+  likelihood x impact = score. The grcmanager `computed_score` therefore differs from the Risk Register score.
+- Link/note: the grcmanager description names the source and carries the link to the Risk Register risk.
+- A risk closed or deleted at source is closed in grcmanager (never deleted); reopened at source reopens it.
+  If grcmanager refuses to close (a mitigated/transferred risk needs a treatment action) it retries next run.
+  A risk the admin deletes in grcmanager is recorded as `gone` and never recreated.
+- Table `glpi_plugin_grcbridge_risklinks` (created on upgrade, kept on uninstall); mapping row `risk_sync`,
+  inactive until an admin ticks Active. Guards: riskregister 2.1.0 + grcmanager 2.40.0, classes present.
+- Not built: asset links (`linked_items_*`), per-entity filtering (grcmanager has no entity column),
+  a link back inside Risk Register (that is riskregister's code).
+
 ## 0.1.0-rc4 — 2026-11-14 (release candidate)
 
 - `Guards::TESTED_NVD` adds `2.7.0` (the version running on the production VM). Re-run on staging

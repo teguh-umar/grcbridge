@@ -1,7 +1,7 @@
 <?php
 // src/Writer.php
 //
-// The ONLY class that references grcmanager classes. Everything else reads our
+// The ONLY class that references grcmanager classes (KRIs and Risks). Everything else reads our
 // own tables or calls this class.
 //
 // Writes one bridge value per KRI per day: before recording, deletes today's
@@ -9,6 +9,7 @@
 // Updates the mapping row with last_run / last_status / last_value / last_message.
 namespace GlpiPlugin\Grcbridge;
 
+use GlpiPlugin\Grcmanager\Risk;
 use GlpiPlugin\Grcmanager\RiskIndicator;
 use GlpiPlugin\Grcmanager\RiskIndicatorValue;
 use Toolbox;
@@ -69,6 +70,76 @@ final class Writer
 
         return ['ok' => true, 'status' => 'ok',
             'message' => sprintf('wrote %.2f to KRI #%d', $value, $kriId)];
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Risks (risk_sync). Public API only: Risk::add() / update().        */
+    /* ------------------------------------------------------------------ */
+
+    /** @return int|false new grcmanager risk id */
+    public static function createRisk(array $fields)
+    {
+        $risk = new Risk();
+        $id   = $risk->add($fields + ['status' => 'identified', 'treatment' => '']);
+        if (!$id) {
+            Toolbox::logInFile('grcbridge', sprintf("createRisk(%s): add() returned false
+", (string) ($fields['title'] ?? '')));
+            return false;
+        }
+
+        return (int) $id;
+    }
+
+    /** @return array<int,true> ids of grcmanager risks that still exist (SELECT only) */
+    public static function existingRiskIds(): array
+    {
+        global $DB;
+
+        $ids = [];
+        foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Risk::getTable()]) as $row) {
+            $ids[(int) $row['id']] = true;
+        }
+
+        return $ids;
+    }
+
+    /** @return string 'ok' | 'gone' (deleted in grcmanager) | 'failed' */
+    public static function updateRisk(int $id, array $fields, bool $reopen = false): string
+    {
+        $risk = new Risk();
+        if (!$risk->getFromDB($id)) {
+            return 'gone';
+        }
+        if ($reopen) {
+            $fields['status'] = 'identified';
+        }
+        if (!$risk->update(['id' => $id] + $fields)) {
+            Toolbox::logInFile('grcbridge', sprintf("updateRisk(#%d): update() returned false
+", $id));
+            return 'failed';
+        }
+
+        return 'ok';
+    }
+
+    /**
+     * Close a risk whose source is closed or deleted. Never deletes. grcmanager may refuse (a
+     * mitigated or transferred risk needs a treatment action to close): then 'refused', retried
+     * on the next run.
+     *
+     * @return string 'closed' | 'gone' | 'refused'
+     */
+    public static function closeRisk(int $id): string
+    {
+        $risk = new Risk();
+        if (!$risk->getFromDB($id)) {
+            return 'gone';
+        }
+        if ((string) ($risk->fields['status'] ?? '') === 'closed') {
+            return 'closed';
+        }
+
+        return $risk->update(['id' => $id, 'status' => 'closed']) ? 'closed' : 'refused';
     }
 
     /**

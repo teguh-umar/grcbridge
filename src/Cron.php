@@ -26,7 +26,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL % and nvd critical OS CVE into grcmanager KRIs', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE and Risk Register risks into grcmanager', 'grcbridge')],
             default   => [],
         };
     }
@@ -39,7 +39,7 @@ final class Cron extends \CommonGLPI
     public static function cronPushKri(\CronTask $task): int
     {
         $ran = 0;
-        foreach (['sac_eol_pct', 'nvd_critical_os'] as $source) {
+        foreach (['sac_eol_pct', 'nvd_critical_os', 'risk_sync'] as $source) {
             try {
                 $res = self::runMappingBySource($source);
                 $ran++;
@@ -109,6 +109,8 @@ final class Cron extends \CommonGLPI
         try {
             if ($source === 'sac_eol_pct') {
                 $res = self::runSacEol($mapping, $mappingId);
+            } elseif ($source === 'risk_sync') {
+                $res = RiskSync::run();
             } else {
                 $res = self::runNvdCriticalOs($mapping, $mappingId);
             }

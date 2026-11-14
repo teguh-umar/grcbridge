@@ -85,6 +85,12 @@ check('GR-6 nvd versions do not leak into sac source',
     !Guards::sourceVersions('sac_eol_pct', ['nvd' => '2.6.0'])['ok']);
 check('GR-6 unknown source fails', !Guards::sourceVersions('x', $ok)['ok']);
 
+// ---- risk_sync source ----
+check('GR-3 risk_sync classes fail offline', !Guards::sourceClasses('risk_sync')['ok']);
+check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.0'])['ok']
+    && !Guards::sourceVersions('risk_sync', ['riskregister' => '2.2.0'])['ok']
+    && !Guards::sourceVersions('risk_sync', [])['ok']);
+
 // ---- decide(): full table ----
 // Offline, Plugin::isPluginActive() always returns false, so decide() cannot
 // reach the all-green path. Verify it fails gracefully at the first guard.

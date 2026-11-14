@@ -58,7 +58,8 @@ final class ConfigSection
         echo '<h5>' . __('Mappings', 'grcbridge') . '</h5>';
         echo '<p class="form-text">' . __('Map each SAC/nvd aggregate to a manual KRI created in grcmanager '
             . '(root entity). Set thresholds in grcmanager; a red value can notify the KRI owner '
-            . 'and the CISO group.', 'grcbridge') . '</p>';
+            . 'and the CISO group. risk_sync needs no KRI: it creates the Risk Register risks in '
+            . 'grcmanager and keeps them in step (it never deletes there).', 'grcbridge') . '</p>';
 
         $kris = self::manualActiveKris();
         $mappings = self::mappings();
@@ -82,6 +83,11 @@ final class ConfigSection
             echo '</div>';
 
             echo '<div class="col-md-3">';
+            if ($source === 'risk_sync') {
+                echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
+                echo '<input type="text" class="form-control" value="' . htmlescape(__('grcmanager risks (created and kept in step)', 'grcbridge')) . '" readonly>';
+                echo '</div>';
+            } else {
             echo '<label class="form-label">' . __('KRI (manual, active)', 'grcbridge') . '</label>';
             echo '<select name="kri_id" class="form-select">';
             echo '<option value="0">' . __('— not mapped —', 'grcbridge') . '</option>';
@@ -95,6 +101,7 @@ final class ConfigSection
             }
             echo '</select>';
             echo '</div>';
+            }
 
             echo '<div class="col-md-2">';
             echo '<label class="form-label">&nbsp;</label>';
