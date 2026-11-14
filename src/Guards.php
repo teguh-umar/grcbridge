@@ -15,7 +15,7 @@ final class Guards
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0'];
-    public const TESTED_NVD          = ['2.6.0'];
+    public const TESTED_NVD          = ['2.6.0', '2.7.1-rc1'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()

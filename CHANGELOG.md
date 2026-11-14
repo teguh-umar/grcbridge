@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc2 — 2026-11-14 (release candidate)
+
+- `Guards::TESTED_NVD` now lists `2.6.0` and `2.7.1-rc1`. The bridge was re-run against the real
+  nvd 2.7.1-rc1 tree on staging: same result as the read-only prototype (568 pairs, 252 distinct
+  CVEs, 9 hosts resolved, 2 without CPE). The nvd 2.7.1 final version string is added only after it
+  is built (same tree, new version string). No other change.
+
 ## 0.1.0-rc1 — 2026-11-14 (release candidate)
 
 First release candidate. Pushes two aggregate KRI values into grcmanager once a day

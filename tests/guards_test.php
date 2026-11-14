@@ -72,7 +72,9 @@ $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => 
 check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.2.0'));
 
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
-check('GR-6 nvd 2.7.1-rc1 is NOT tested yet (orchestrator adds after re-run)', !$g['ok']);
+check('GR-6 nvd 2.7.1-rc1 is tested (staging re-run 2026-11-14)', $g['ok']);
+$g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.0']);
+check('GR-6 nvd 2.7.0 is NOT tested', !$g['ok']);
 
 $g = Guards::sourceVersions('nvd_critical_os', []);
 check('GR-6 unknown nvd version fails', !$g['ok'] && str_contains($g['reason'], 'unknown version'));
