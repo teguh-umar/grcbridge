@@ -14,7 +14,7 @@ final class Guards
     public const TESTED_GRCMANAGER = ['2.40.0', '2.46.0'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
-    public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1'];
+    public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0'];
     public const TESTED_NVD          = ['2.6.0', '2.7.0', '2.7.1-rc1'];
     /** backupinfo 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog (git diff v0.5.1-rc2 v0.5.1). */
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1'];

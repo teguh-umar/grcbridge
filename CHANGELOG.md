@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc10 — 2026-11-15 (release candidate)
+
+`Guards::TESTED_RISKREGISTER` adds `2.2.0` (riskregister final, tag `riskregister-v2.2.0`). No other code change.
+
+- Diff `riskregister-v2.1.1..v2.2.0`: the risk table, `GrcLink` and `Risk::update()` behaviour are unchanged for our fields; `Risk` now refuses a blank `code` (an unrelated edit, which is all `RegisterWriter` sends, is not blocked), and the Tools ICT asset sections are new.
+- Staging 2 (riskregister 2.2.0 + grcmanager 2.46.0 + this build): a riskregister edit reached grcmanager and a grcmanager edit reached riskregister, as on 2.1.1; the guard skipped the sync (nothing written) until 2.2.0 was listed.
+
 ## 0.1.0-rc9 — 2026-11-15 (release candidate)
 
 `Guards::TESTED_RISKREGISTER` adds `2.1.1` (riskregister final, tag `riskregister-v2.1.1`). No other code change.

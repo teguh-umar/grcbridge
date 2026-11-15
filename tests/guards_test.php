@@ -70,8 +70,8 @@ check('GR-6 nvd source, tested version passes', Guards::sourceVersions('nvd_crit
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.9.0', 'riskregister' => '2.1.0']);
 check('GR-6 untested sac fails', !$g['ok'] && str_contains($g['reason'], 'sac 1.9.0 not tested'));
 
-$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => '2.2.0']);
-check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.2.0'));
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => '2.3.0']);
+check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.3.0'));
 
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
 check('GR-6 nvd 2.7.1-rc1 is tested (staging re-run 2026-11-14)', $g['ok']);
@@ -89,8 +89,8 @@ check('GR-6 unknown source fails', !Guards::sourceVersions('x', $ok)['ok']);
 
 // ---- risk_sync source ----
 check('GR-3 risk_sync classes fail offline', !Guards::sourceClasses('risk_sync')['ok']);
-check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.0'])['ok'] && Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.1'])['ok']
-    && !Guards::sourceVersions('risk_sync', ['riskregister' => '2.2.0'])['ok']
+check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.0'])['ok'] && Guards::sourceVersions('risk_sync', ['riskregister' => '2.1.1'])['ok'] && Guards::sourceVersions('risk_sync', ['riskregister' => '2.2.0'])['ok']
+    && !Guards::sourceVersions('risk_sync', ['riskregister' => '2.3.0'])['ok']
     && !Guards::sourceVersions('risk_sync', [])['ok']);
 
 // ---- decide(): full table ----
