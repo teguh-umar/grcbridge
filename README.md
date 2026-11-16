@@ -21,6 +21,10 @@ without grcmanager is allowed; every mapping is then skipped with the reason.
 
 The admin creates each KRI in grcmanager (type `manual`) and maps the source to it.
 
+## Entities (grcmanager 2.53+)
+
+A bridged risk sits in the **same GLPI entity as its Risk Register risk** (`entities_id` and `is_recursive` are copied, one way; decision of 2026-11-16, 1:1). Moving the source risk moves the grcmanager risk on the next run. A "Run now" by a session that cannot reach the source entity is refused by grcmanager and counted as failed; the next cron run creates it. Before grcmanager 2.53 there is no entity column and nothing is sent.
+
 ## Risks created by `risk_sync` are governed in Risk Register
 
 A risk that `risk_sync` creates in grcmanager is a copy kept in step; **its source of truth is Risk Register**.
