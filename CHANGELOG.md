@@ -1,5 +1,13 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc11 — 2026-11-16 (release candidate)
+
+`Guards::TESTED_GRCMANAGER` adds `2.52.0` (upstream released 2.47.0 to 2.52.0 on 2026-11-15/16). No other code change.
+
+- Release zip SHA-256 `186d32e5…76de`. `RiskIndicator`, `RiskIndicatorValue`, `KriAlert` and `Risk` differ from 2.46.0 only by the base-class namespace (`Compatibility` renamed `Compat`; all base classes are otherwise identical, the old namespace stays as an alias for one version). grcbridge uses neither namespace directly.
+- Staging 2 (grcmanager 2.52.0): all five mappings give the same values as on 2.46.0 (backup 100.00 instead of 75.00 only because the fake backup aged past its RPO); two-way risk sync both directions OK; the guard skipped every mapping until 2.52.0 was listed.
+- Known interaction, no code change: grcmanager 2.50.0 "Consistency checks" flag the risks created by `risk_sync` (no owner, no review date, High risk without a treatment decision, accepted without signed acceptance). See the hub entry.
+
 ## 0.1.0-rc10 — 2026-11-15 (release candidate)
 
 `Guards::TESTED_RISKREGISTER` adds `2.2.0` (riskregister final, tag `riskregister-v2.2.0`). No other code change.
