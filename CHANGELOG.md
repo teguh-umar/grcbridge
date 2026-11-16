@@ -1,5 +1,15 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc12 — 2026-11-16 (release candidate)
+
+grcmanager **2.53.0** (adds an entity to risks, issue #536) is tested, and `risk_sync` follows it.
+
+- `Guards::TESTED_GRCMANAGER` adds `2.53.0`. Zip SHA-256 `722d7aa3…b55f`. `RiskIndicatorValue`, `KriAlert` and the base classes are unchanged; `RiskIndicator` and `Risk` only gain entity filtering. The KRI path is untouched.
+- **Entity follows the source risk (one way).** From 2.53 a grcmanager risk has `entities_id` and `is_recursive`. Without this change a created risk landed in the root entity from cron but in the admin's active entity from "Run now" (RR-28 from entity 2 landed in entity 1), so where a risk appeared depended on who ran the sync. `risk_sync` now sends the Risk Register risk's `entities_id` and `is_recursive`, only when the grcmanager column exists, so 2.40.0 to 2.52.0 behave as before. Moving a risk between entities in Risk Register moves the grcmanager risk on the next run. Existing links are updated once on the first run (the one-way hash changes).
+- A "Run now" by a session whose active entities do not include the source risk's entity is refused by grcmanager; the risk is counted as failed and the next cron run (no session, no filter) creates it. Super-Admin on all entities is not affected.
+- grcmanager's own 2.53 migration puts existing grcmanager risks in the root entity; after the first run bridged risks sit in their source entities.
+- Staging 2 (grcmanager 2.53.0): all five mappings give the same values as on 2.52.0; two-way risk sync both directions OK; new tests for the entity fields (39 checks in `risk_sync_test`).
+
 ## Unreleased
 
 Documentation only (decision of 2026-11-16, option A; no code change, no version bump):

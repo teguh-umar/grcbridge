@@ -110,4 +110,14 @@ $g2 = $p1['toG'] + $base;
 $p2 = RiskSync::plan($p1['base'] + $p1['toG'], $r, $g2, '2026-01-02 00:00:00', '2026-01-02 00:00:01');
 check('plan: applying a change does not bounce back', $p2['toR'] === [] && $p2['toG'] === [] && $p2['conflicts'] === []);
 
+// ---- grcmanager 2.53+: the entity follows the source risk, only when the column exists ----
+$url7 = 'http://x/plugins/riskregister/front/risk.form.php?id=7';
+$withE = RiskSync::build($risk + ['entities_id' => 2, 'is_recursive' => 1], 'Core Network', $url7, true);
+check('entity: carried when grcmanager has the column', $withE['fields']['entities_id'] === 2 && $withE['fields']['is_recursive'] === 1);
+$noE = RiskSync::build($risk + ['entities_id' => 2, 'is_recursive' => 1], 'Core Network', $url7, false);
+check('entity: absent before 2.53 (no column)', !array_key_exists('entities_id', $noE['fields']) && !array_key_exists('is_recursive', $noE['fields']));
+check('entity: moving the source risk changes the hash', RiskSync::build($risk + ['entities_id' => 1], 'Core Network', $url7, true)['hash'] !== $withE['hash']);
+check('entity: default is the root entity, not recursive', RiskSync::build($risk, 'Core Network', $url7, true)['fields']['entities_id'] === 0
+    && RiskSync::build($risk, 'Core Network', $url7, true)['fields']['is_recursive'] === 0);
+
 done();

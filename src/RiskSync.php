@@ -71,7 +71,7 @@ final class RiskSync
      * @param string $url                link to the risk in Risk Register ('' when unknown)
      * @return array{fields: array<string,mixed>, hash: string}|null  null when the risk is not scored
      */
-    public static function build(array $risk, string $category, string $url): ?array
+    public static function build(array $risk, string $category, string $url, bool $withEntity = false): ?array
     {
         $l = (int) ($risk['inherent_likelihood'] ?? 0);
         $i = (int) ($risk['inherent_impact'] ?? 0);
@@ -118,6 +118,13 @@ final class RiskSync
             }
         }
         $fields['description'] = implode("\n", $lines);
+
+        // grcmanager 2.53+ gives a risk an entity. It follows the source risk (one way), so where the
+        // grcmanager risk lands never depends on who runs the sync (cron: root, Run now: the admin's active entity).
+        if ($withEntity) {
+            $fields['entities_id']  = (int) ($risk['entities_id'] ?? 0);
+            $fields['is_recursive'] = (int) !empty($risk['is_recursive']);
+        }
 
         ksort($fields);
 
@@ -273,6 +280,7 @@ final class RiskSync
             $links[(int) $l['riskregister_risks_id']] = $l;
         }
         $grc  = Writer::riskRows();
+        $withEntity = $DB->fieldExists('glpi_plugin_grcmanager_risks', 'entities_id');
         $base = rtrim((string) ($CFG_GLPI['url_base'] ?? ''), '/');
         $n    = ['created' => 0, 'to_grc' => 0, 'to_rr' => 0, 'conflicts' => 0, 'unchanged' => 0,
                  'closed' => 0, 'skipped' => 0, 'gone' => 0, 'failed' => 0];
@@ -311,7 +319,7 @@ final class RiskSync
             }
 
             $url   = $base !== '' ? $base . '/plugins/riskregister/front/risk.form.php?id=' . $rid : '';
-            $built = self::build($risk, $categories[(int) ($risk['plugin_riskregister_riskcategories_id'] ?? 0)] ?? '', $url);
+            $built = self::build($risk, $categories[(int) ($risk['plugin_riskregister_riskcategories_id'] ?? 0)] ?? '', $url, $withEntity);
             if ($built === null) {
                 $n['skipped']++;
                 continue;
