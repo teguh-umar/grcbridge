@@ -30,7 +30,7 @@ The bridge deliberately does not send these fields, so grcmanager's own fields s
 - **review date** (`review_date`): it drives grcmanager's reminder mails, so it is never sent.
 - **acceptance** (signed acceptance, `users_id_acceptance`), justification and treatment actions: never sent.
 
-Consequence: grcmanager 2.50.0 "ISMS consistency checks" (page `front/consistencycheck.php`, Dashboard section) will flag these risks
+Consequence: grcmanager 2.50.0 "ISMS consistency checks" (GRC & Compliance > Dashboard > ISMS consistency checks) will flag these risks
 with four rules, by design:
 
 | Rule | Why it fires on a synced risk |
@@ -41,7 +41,7 @@ with four rules, by design:
 | `risk_accepted_without_approval` | treatment `accept` is synced, the signed acceptance is not |
 
 These are not errors of the bridge. Read the ISMS consistency score with that in mind, or disable the four
-rules in the grcmanager configuration if the audit view should not count bridged risks. Decision of
+rules (untick them in the grcmanager configuration page, card "ISMS consistency checks") if the audit view should not count bridged risks. Decision of
 2026-11-16 (option A): leave it, no code change.
 
 ## Tests
