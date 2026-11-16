@@ -30,7 +30,7 @@ The bridge deliberately does not send these fields, so grcmanager's own fields s
 - **review date** (`review_date`): it drives grcmanager's reminder mails, so it is never sent.
 - **acceptance** (signed acceptance, `users_id_acceptance`), justification and treatment actions: never sent.
 
-Consequence: grcmanager 2.50.0 "Consistency checks" (Dashboard > Consistency checks) will flag these risks
+Consequence: grcmanager 2.50.0 "ISMS consistency checks" (page `front/consistencycheck.php`, Dashboard section) will flag these risks
 with four rules, by design:
 
 | Rule | Why it fires on a synced risk |
