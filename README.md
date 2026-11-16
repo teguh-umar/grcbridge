@@ -1,0 +1,49 @@
+# grcbridge (GRC Bridge)
+
+Pushes results from the PGN suite plugins into **grcmanager** (parime, tested 2.40.0 / 2.46.0 / 2.52.0).
+grcmanager is never modified: every write goes through its own classes (`RiskIndicator::recordValue()`,
+`Risk::add()` / `update()`). Data is collected and stored in our plugins; grcmanager only receives results.
+
+Settings: Setup > PGN Suite > GRC Bridge (right `plugin_grcbridge_config`). A daily cron (`PushKri`) runs
+every active mapping; **Run now** runs one. A mapping is skipped, never written, when a guard fails
+(grcmanager or the source plugin missing, or on a version not in `Guards::TESTED_*`). Installing grcbridge
+without grcmanager is allowed; every mapping is then skipped with the reason.
+
+## Sources
+
+| Source | What it writes | Direction |
+|---|---|---|
+| `sac_eol_pct` | % of computers on an open SAC EOL finding | one-way, manual KRI |
+| `nvd_critical_os` | distinct (computer, critical OS CVE) pairs | one-way, manual KRI |
+| `backup_unprotected_pct` | % of mandatory-backup computers with no current backup (backupinfo) | one-way, manual KRI |
+| `drill_overdue_actions` | overdue DR-drill improvement actions (drillreport) | one-way, manual KRI |
+| `risk_sync` | Risk Register risks, as grcmanager risks | two-way for title, treatment, status, owner |
+
+The admin creates each KRI in grcmanager (type `manual`) and maps the source to it.
+
+## Risks created by `risk_sync` are governed in Risk Register
+
+A risk that `risk_sync` creates in grcmanager is a copy kept in step; **its source of truth is Risk Register**.
+The bridge deliberately does not send these fields, so grcmanager's own fields stay empty:
+
+- **owner**: only the Risk Register manager (a user) is synced; the owner group is not mapped to a user.
+- **review date** (`review_date`): it drives grcmanager's reminder mails, so it is never sent.
+- **acceptance** (signed acceptance, `users_id_acceptance`), justification and treatment actions: never sent.
+
+Consequence: grcmanager 2.50.0 "Consistency checks" (Dashboard > Consistency checks) will flag these risks
+with four rules, by design:
+
+| Rule | Why it fires on a synced risk |
+|---|---|
+| `risk_without_owner` | grcmanager `users_id` is empty unless the Risk Register risk has a manager |
+| `risk_review_overdue` ("No review date") | `review_date` is not sent |
+| `risk_without_decision` | open High or Critical risk with no treatment set in grcmanager |
+| `risk_accepted_without_approval` | treatment `accept` is synced, the signed acceptance is not |
+
+These are not errors of the bridge. Read the ISMS consistency score with that in mind, or disable the four
+rules in the grcmanager configuration if the audit view should not count bridged risks. Decision of
+2026-11-16 (option A): leave it, no code change.
+
+## Tests
+
+`php tests/run_all.php` (offline). Build: `python -I tools/build_zip.py`.

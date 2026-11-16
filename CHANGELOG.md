@@ -1,5 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
+## Unreleased
+
+Documentation only (decision of 2026-11-16, option A; no code change, no version bump):
+
+- New `README.md`. It states that risks created by `risk_sync` are governed in Risk Register, and that grcmanager 2.50.0 "Consistency checks" will flag them on four rules by design: `risk_without_owner`, `risk_review_overdue`, `risk_without_decision`, `risk_accepted_without_approval`. Owner (group not mapped to a user), `review_date` (drives reminder mails) and signed acceptance are intentionally not sent.
+
 ## 0.1.0-rc11 — 2026-11-16 (release candidate)
 
 `Guards::TESTED_GRCMANAGER` adds `2.52.0` (upstream released 2.47.0 to 2.52.0 on 2026-11-15/16). No other code change.
