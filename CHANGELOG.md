@@ -1,5 +1,14 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc13 — 2026-11-17 (release candidate)
+
+Found by trying `parime/glpi-plugin-security` v1.8.2 (its checks run locally against grcbridge and in staging 2).
+
+- **The settings right is now assignable from the UI.** `plugin_grcbridge_config` had no tab on Setup > Profiles, so only Super-Admin had it (given at install) and any other profile needed a database write. New "GRC Bridge" tab (`src/Profile.php`, same pattern as the other suite plugins) with Read and Update. Read shows the settings section without buttons; Update allows Save and Run now. `RightDefinition` now carries the mask and the matrix.
+- `front/cron.php` uses the standard `Session::checkRight(CONFIG, UPDATE)` (HTTP 403) instead of a hand-written check. Same behaviour.
+- Checked on staging 2 with a limited profile: without the right, settings and Run now are 403; with Read only, the page shows no Run now button and a forged POST with a valid CSRF token is 403; with Read and Update both work. Anonymous requests to every front file are redirected to login by GLPI.
+- Not changed, by design: the Semgrep rule families (raw Twig output, `or die`, request `entities_id`, CSV cells, vendor autoload) match nothing in grcbridge (checked by pattern; Semgrep itself is not available on this Windows machine). The tool's charter checks (README in two languages, CITATION, 18 locales) and its Twig and git-archive checks do not apply (our zip is built from an allowlist; `ConfigSection` writes HTML in PHP like the other suite sections).
+
 ## 0.1.0-rc12 — 2026-11-16 (release candidate)
 
 grcmanager **2.53.0** (adds an entity to risks, issue #536) is tested, and `risk_sync` follows it.

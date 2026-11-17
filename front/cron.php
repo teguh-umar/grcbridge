@@ -8,10 +8,7 @@ include('../../../inc/includes.php');
 use GlpiPlugin\Grcbridge\Cron;
 use GlpiPlugin\Grcbridge\RightDefinition;
 
-if (!Session::haveRight(RightDefinition::CONFIG, UPDATE)) {
-    Html::displayRightError();
-    return;
-}
+Session::checkRight(RightDefinition::CONFIG, UPDATE);   // throws AccessDenied (HTTP 403) without the right
 
 // GLPI 11: CheckCsrfListener already validated + consumed the CSRF token before
 // this legacy front file ran. We must NOT call Session::checkCSRF() ourselves.
