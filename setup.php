@@ -20,7 +20,7 @@ function plugin_version_grcbridge()
     return [
         'name'         => 'GRC Bridge',
         'version'      => PLUGIN_GRCBRIDGE_VERSION,
-        'author'       => 'ICT',
+        'author'       => 'Teguh DHAMAR',
         'license'      => 'GPL-3.0-or-later',
         'homepage'     => '',
         'requirements' => [
