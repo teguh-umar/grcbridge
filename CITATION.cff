@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you reuse this software, please cite it as below."
+title: "GRC Bridge"
+type: software
+abstract: "Pushes results from the suite plugins into the grcmanager GRC plugin (risk indicators and risks) through its own classes, without modifying it."
+authors:
+  - given-names: Teguh
+    family-names: DHAMAR
+repository-code: "https://github.com/teguh-umar/grcbridge"
+license: GPL-3.0-or-later
+version: "0.1.0-rc14"
+date-released: "2026-11-22"
+keywords:
+  - glpi
+  - glpi-plugin
+  - grc
+  - iso27001
