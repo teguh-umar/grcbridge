@@ -1,5 +1,15 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc14 — 2026-11-22 (release candidate)
+
+grcmanager **2.80.0** is added to the tested list; before this, rc13's guard skipped all five mappings on 2.80.0 ("grcmanager 2.80.0 not tested").
+
+- `Guards::TESTED_GRCMANAGER` adds `2.80.0`. No other code change; one guard check added to `tests/guards_test.php`.
+- Staging 2 (grcmanager 2.80.0, grcbridge rc14, backup taken first): one real run of all five mappings. The four KRI mappings each wrote one value to the KRI they feed (indicator values 77-80, `is_automatic` 1, status and last value updated on the indicator); the columns written are the same as before.
+- `risk_sync`: created 0, unchanged 10, to grcmanager 1, deleted in grcmanager 1, failed 1. The one failure is the same refusal that was already recorded on 2.53.0 (a closed source risk with treatment "mitigate" and no action is refused by grcmanager; `validateTreatmentPlanAndComputeRiskLevel` is identical in 2.53.0 and 2.80.0). It is a rule, not a 2.80 regression.
+- Cleaned up by id; the five tables (risks, indicators, indicator values, mappings, risk links) match the pre-run snapshot on every column.
+- Not tested: a risk created from Risk Register on 2.80.0 (the run created none) and the entity fields on 2.80.0.
+
 ## 0.1.0-rc13 — 2026-11-17 (release candidate)
 
 Found by trying `parime/glpi-plugin-security` v1.8.2 (its checks run locally against grcbridge and in staging 2).
