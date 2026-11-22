@@ -1,10 +1,10 @@
 # grcbridge (GRC Bridge)
 
-Pushes results from the PGN suite plugins into **grcmanager** (parime, tested 2.40.0 / 2.46.0 / 2.52.0 / 2.53.0 / 2.80.0).
+Pushes results from the suite plugins into **grcmanager** (parime, tested 2.40.0 / 2.46.0 / 2.52.0 / 2.53.0 / 2.80.0).
 grcmanager is never modified: every write goes through its own classes (`RiskIndicator::recordValue()`,
 `Risk::add()` / `update()`). Data is collected and stored in our plugins; grcmanager only receives results.
 
-Settings: Setup > PGN Suite > GRC Bridge (right `plugin_grcbridge_config`). A daily cron (`PushKri`) runs
+Settings: Setup > ICT Tools > GRC Bridge (right `plugin_grcbridge_config`). A daily cron (`PushKri`) runs
 every active mapping; **Run now** runs one. A mapping is skipped, never written, when a guard fails
 (grcmanager or the source plugin missing, or on a version not in `Guards::TESTED_*`). Installing grcbridge
 without grcmanager is allowed; every mapping is then skipped with the reason.
@@ -55,3 +55,41 @@ rules (untick them in the grcmanager configuration page, card "ISMS consistency 
 ## Tests
 
 `php tests/run_all.php` (offline). Build: `python -I tools/build_zip.py`.
+
+## Rights
+
+| Right | Name in the profile |
+|---|---|
+| `plugin_grcbridge_config` | see **Administration > Profiles**, tab of this plugin |
+
+Users only see rows of the entities they can access.
+
+## Automatic actions
+
+| Action | Default frequency |
+|---|---|
+| `PushKri` | daily |
+
+They can be switched off or rescheduled in **Setup > Automatic actions**.
+
+## Data it stores
+
+`glpi_plugin_grcbridge_mappings`, `glpi_plugin_grcbridge_risklinks`.
+
+Uninstall removes these tables, with the plugin's rights, automatic actions and settings.
+
+## Security
+
+- Every form uses GLPI's CSRF token, and every page checks the plugin's rights and the user's entities.
+- Secrets such as API keys are stored with GLPI's secured configuration, sent once and never shown again.
+- Calls to outside services run only from automatic actions or an explicit button, with a timeout.
+- Report a vulnerability privately as described in [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Rules for contributors: [CHARTER.md](CHARTER.md) and [AGENTS.md](AGENTS.md).
+
+## Licence
+
+GPL-3.0-or-later, author Teguh DHAMAR. See [LICENSE](LICENSE) and [NOTICE](NOTICE). To cite this plugin, see
+[CITATION.cff](CITATION.cff).
