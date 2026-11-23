@@ -131,7 +131,7 @@ computes grcmanager's score and level.
 
 ## 0.1.0-rc3 — 2026-11-14 (release candidate)
 
-- Settings stay where production has them: Setup > PGN Suite (shared ConfigTab page).
+- Settings stay where production has them: Setup > ICT Tools (shared ConfigTab page).
   New `front/settings.php` (wrench in Setup > Plugins, Save/Run redirect) delegates to that page.
   If another plugin loaded an older ConfigTab revision first (no `displayPage()`, which made the
   suite page fatal), it draws the GRC Bridge section alone under the same Setup breadcrumb.
@@ -173,7 +173,7 @@ on a tested version (sac 1.8.0, riskregister 2.1.0, nvd 2.6.0); the mapped KRI e
 and active; nvd has OS data. The tested lists are code (`Guards::TESTED_*`), extended only with a
 new RC.
 
-Settings (Setup > PGN Suite > GRC Bridge): per mapping a KRI dropdown (manual, active KRIs only),
+Settings (Setup > ICT Tools > GRC Bridge): per mapping a KRI dropdown (manual, active KRIs only),
 Active, **Save** and **Run now**. Both buttons need UPDATE on `plugin_grcbridge_config`; READ shows
 the page without buttons. Save validates the KRI server-side and forces Active off when no KRI is chosen.
 

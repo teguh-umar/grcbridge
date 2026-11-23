@@ -2,7 +2,7 @@
 
 /**
  * grcbridge - push SAC EOL % and nvd critical-OS-CVE counts into grcmanager KRIs
- * (PGN GLPI Suite plugin #14)
+ * (GLPI plugin suite plugin #14)
  *
  * @author  ICT
  * @license GPL-3.0-or-later
@@ -62,7 +62,7 @@ function plugin_init_grcbridge(): void
             = \GlpiPlugin\Grcbridge\ConfigSection::class . '::section';
     }
 
-    // Wrench in Setup > Plugins: delegates to the shared Setup > PGN Suite page (falls back if its revision is old).
+    // Wrench in Setup > Plugins: delegates to the shared Setup > ICT Tools page (falls back if its revision is old).
     $PLUGIN_HOOKS['config_page']['grcbridge'] = 'front/settings.php?section=grcbridge';
 
     // Rights tab on Setup > Profiles: the settings right is assignable from the UI.

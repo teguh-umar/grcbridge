@@ -1,7 +1,7 @@
 <?php
 // src/ConfigSection.php
 //
-// Section provider for the shared PGN Suite settings page (pgnsuite_config_section).
+// Section provider for the shared ICT Tools settings page (pgnsuite_config_section).
 // Shows the guard state and one row per mapping: KRI dropdown, Active checkbox,
 // last run/status/value/message, and a "Run now" button that posts to front/cron.php.
 namespace GlpiPlugin\Grcbridge;

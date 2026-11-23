@@ -1,7 +1,7 @@
 <?php
 
 /**
- * GRC Bridge settings entry. Same place as production: Setup > PGN Suite (the shared
+ * GRC Bridge settings entry. Same place as production: Setup > ICT Tools (the shared
  * ConfigTab page, label "ICT Tools" by default).
  *
  * Normal case: delegate to the shared page. If another plugin loaded an older ConfigTab
@@ -24,7 +24,7 @@ if (!Session::haveRight(\GlpiPlugin\Grcbridge\RightDefinition::CONFIG, READ)) {
     Html::displayRightError();
 }
 
-$label = method_exists($tab, 'label') ? $tab::label() : 'PGN Suite';
+$label = method_exists($tab, 'label') ? $tab::label() : 'ICT Tools';
 Html::header($label, '', 'config', strtolower($tab));
 \GlpiPlugin\Grcbridge\ConfigSection::render();
 Html::footer();
