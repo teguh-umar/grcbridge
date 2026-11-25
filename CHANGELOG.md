@@ -1,5 +1,14 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc15 (2026-11-25)
+
+- grcmanager 2.86.0 added to the tested versions (the version guard is an exact list). Checked against
+  2.86.0: Risk, RiskIndicator and RiskIndicatorValue keep every public method, and recordValue() has the
+  same signature.
+- **grcmanager older than 2.80.0 is no longer accepted.** The tested list is now 2.80.0 and 2.86.0; 2.40.0, 2.46.0,
+  2.52.0 and 2.53.0 are removed, so the guard skips every mapping on those versions ("grcmanager X not tested").
+  Upgrade grcmanager to 2.80.0 or later before installing this release. No other code change.
+
 ## 0.1.0-rc14 — 2026-11-22 (release candidate)
 
 grcmanager **2.80.0** is added to the tested list; before this, rc13's guard skipped all five mappings on 2.80.0 ("grcmanager 2.80.0 not tested").

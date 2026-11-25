@@ -11,7 +11,7 @@ use \Plugin;
  */
 final class Guards
 {
-    public const TESTED_GRCMANAGER = ['2.40.0', '2.46.0', '2.52.0', '2.53.0', '2.80.0'];
+    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0'];

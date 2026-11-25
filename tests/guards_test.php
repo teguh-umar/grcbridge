@@ -15,12 +15,11 @@ check('GR-1 grcmanager classes fail offline (class missing)', !$g['ok']);
 check('GR-1 reason names grcmanager plugin', str_contains($g['reason'], 'grcmanager plugin not active'));
 
 // ---- GR-2: grcmanager version ----
-$g = Guards::grcmanagerVersion('2.40.0');
-check('GR-2 version 2.40.0 is tested', $g['ok'] && $g['reason'] === '');
-check('GR-2 version 2.46.0 is tested', Guards::grcmanagerVersion('2.46.0')['ok']);
-check('GR-2 version 2.52.0 is tested', Guards::grcmanagerVersion('2.52.0')['ok']);
-check('GR-2 version 2.53.0 is tested', Guards::grcmanagerVersion('2.53.0')['ok']);
-check('GR-2 version 2.80.0 is tested', Guards::grcmanagerVersion('2.80.0')['ok']);
+$g = Guards::grcmanagerVersion('2.80.0');
+check('GR-2 version 2.80.0 is tested', $g['ok'] && $g['reason'] === '');
+check('GR-2 version 2.53.0 is no longer tested', !Guards::grcmanagerVersion('2.53.0')['ok']);
+check('GR-2 version 2.40.0 is no longer tested', !Guards::grcmanagerVersion('2.40.0')['ok']);
+check('GR-2 version 2.86.0 is tested', Guards::grcmanagerVersion('2.86.0')['ok']);
 check('GR-2 version 2.54.0 is NOT tested', !Guards::grcmanagerVersion('2.54.0')['ok']);
 
 $g = Guards::grcmanagerVersion('2.39.0');
@@ -101,7 +100,7 @@ check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk
 // reach the all-green path. Verify it fails gracefully at the first guard.
 $d = Guards::decide([
     'source'          => 'sac_eol_pct',
-    'grc_version'     => '2.40.0',
+    'grc_version'     => '2.80.0',
     'kri'             => ['kri_id' => 5, 'source' => 'manual', 'is_active' => 1],
     'nvd_has_os_data' => true,
 ]);
@@ -118,7 +117,7 @@ check('decide bad grc version fails first', !$d['ok']);
 
 $d = Guards::decide([
     'source'          => 'sac_eol_pct',
-    'grc_version'     => '2.40.0',
+    'grc_version'     => '2.80.0',
     'kri'             => null,
     'nvd_has_os_data' => true,
 ]);

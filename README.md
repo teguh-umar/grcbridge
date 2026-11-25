@@ -1,6 +1,6 @@
 # grcbridge (GRC Bridge)
 
-Pushes results from the suite plugins into **grcmanager** (parime, tested 2.40.0 / 2.46.0 / 2.52.0 / 2.53.0 / 2.80.0).
+Pushes results from the suite plugins into **grcmanager** (parime, tested 2.80.0 / 2.86.0).
 grcmanager is never modified: every write goes through its own classes (`RiskIndicator::recordValue()`,
 `Risk::add()` / `update()`). Data is collected and stored in our plugins; grcmanager only receives results.
 
