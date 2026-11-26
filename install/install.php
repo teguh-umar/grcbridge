@@ -87,6 +87,14 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // 0.1.0-rc16: backup_coverage_push feeds grcmanager's Backup coverage
+    // directly (no KRI). Idempotent: seed only when missing.
+    if (countElementsInTable($table, ['source' => 'backup_coverage_push']) === 0) {
+        $DB->insert($table, [
+            'source' => 'backup_coverage_push', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
 
     // Register the config right; Super-Admin gets full rights on install.
     $new_rights = array_values(array_diff(

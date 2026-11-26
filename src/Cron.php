@@ -9,6 +9,7 @@
 // Uses $automatic = true (stored is_automatic = 1).
 namespace GlpiPlugin\Grcbridge;
 
+use GlpiPlugin\Grcbridge\Aggregate\BackupCoveragePush;
 use GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct;
 use GlpiPlugin\Grcbridge\Aggregate\DrillOverdueActions;
 use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
@@ -16,6 +17,7 @@ use GlpiPlugin\Grcbridge\Aggregate\SacEolPercent;
 use GlpiPlugin\Grcbridge\Guards;
 use GlpiPlugin\Grcbridge\Writer;
 use \Plugin;
+use \Session;
 use Toolbox;
 
 final class Cron extends \CommonGLPI
@@ -28,7 +30,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup and drill KRIs, and Risk Register risks into grcmanager', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup and drill KRIs, backup coverage push, and Risk Register risks into grcmanager', 'grcbridge')],
             default   => [],
         };
     }
@@ -119,6 +121,8 @@ final class Cron extends \CommonGLPI
                 $res = self::runBackupUnprotected($mapping, $mappingId);
             } elseif ($source === 'drill_overdue_actions') {
                 $res = self::runDrillOverdue($mapping, $mappingId);
+            } elseif ($source === 'backup_coverage_push') {
+                $res = self::runBackupCoveragePush($mapping, $mappingId);
             } else {
                 $res = self::runNvdCriticalOs($mapping, $mappingId);
             }
@@ -209,6 +213,127 @@ final class Cron extends \CommonGLPI
 
         return ['ok' => $write['ok'], 'status' => $write['status'], 'value' => $result['value'],
             'message' => $write['message'] . ' (' . $result['message'] . ')'];
+    }
+
+    /**
+     * Push backup coverage rows (one per matched backupinfo object, active
+     * entity only) into grcmanager's Backup coverage module via
+     * BackupCoverage::import('other', $csv).
+     *
+     * Context check: grcmanager's import() needs a user session (it refuses
+     * with 'rights' without one). A cron run (no session) never reaches here
+     * — it is skipped with a message asking the admin to use "Run now".
+     * Never fake a session, never switch users, never write grcmanager tables
+     * directly.
+     *
+     * Run now (user session): also requires
+     * \GlpiPlugin\Grcmanager\BackupCoverage::canManage().
+     *
+     * @return array{ok: bool, status: string, value: float|null, message: string}
+     */
+    private static function runBackupCoveragePush(array $mapping, int $mappingId): array
+    {
+        global $DB;
+
+        // ---- Context check: user session required ----
+        $userId = Session::getLoginUserID();
+        if ($userId === false || $userId === 0) {
+            return ['ok' => false, 'status' => 'skipped',
+                'value' => null,
+                'message' => 'needs "Run now" by an admin: grcmanager accepts this import only in a user session'];
+        }
+
+        // ---- Run now: require the grcmanager Backup coverage update right ----
+        if (!\GlpiPlugin\Grcmanager\BackupCoverage::canManage()) {
+            return ['ok' => false, 'status' => 'error',
+                'value' => null,
+                'message' => 'you need the grcmanager Backup coverage update right'];
+        }
+
+        // ---- Active entity only (v1). The message names it. ----
+        $entityId = (int) Session::getActiveEntity();
+        $entityRow = $DB->request([
+            'SELECT' => ['name'],
+            'FROM'   => 'glpi_entities',
+            'WHERE'  => ['id' => $entityId],
+        ])->current();
+        $entityName = (string) ($entityRow['name'] ?? (string) $entityId);
+
+        // ---- Read backupinfo objects matched to GLPI items, active entity only ----
+        $objects = (new \GlpiPlugin\Backupinfo\Sync\DbObjectStore())->matched();
+        $objects = self::filterByActiveEntity($objects, $entityId);
+
+        $rows = BackupCoveragePush::rows($objects);
+        $csv = BackupCoveragePush::csv($rows);
+
+        // ---- Call grcmanager's own import ----
+        $result = \GlpiPlugin\Grcmanager\BackupCoverage::import('other', $csv);
+
+        $imported = (int) ($result['imported'] ?? 0);
+        $matched  = (int) ($result['matched'] ?? 0);
+        $unmatched = (int) ($result['unmatched'] ?? 0);
+        $errors   = (array) ($result['errors'] ?? []);
+
+        if ($errors !== []) {
+            $message = implode('; ', $errors);
+            self::markMapping($mappingId, 'error', null, $message);
+            return ['ok' => false, 'status' => 'error', 'value' => null, 'message' => $message];
+        }
+
+        $message = sprintf(
+            'imported %d (matched %d, unmatched %d) for entity "%s"',
+            $imported, $matched, $unmatched, $entityName
+        );
+        self::markMapping($mappingId, 'ok', (float) $imported, $message);
+
+        return ['ok' => true, 'status' => 'ok', 'value' => (float) $imported, 'message' => $message];
+    }
+
+    /**
+     * Keep only objects whose matched GLPI item is in the given entity.
+     * itemtype -> table map for the common backup targets (Computer first;
+     * unknown itemtypes cannot be entity-checked and are skipped).
+     *
+     * @param list<array> $objects backupinfo DbObjectStore::matched() rows
+     * @return list<array>
+     */
+    private static function filterByActiveEntity(array $objects, int $entityId): array
+    {
+        global $DB;
+
+        $out = [];
+        foreach ($objects as $obj) {
+            $itemsId = (int) ($obj['items_id'] ?? 0);
+            if ($itemsId <= 0) {
+                continue;
+            }
+            $table = self::itemTable((string) ($obj['itemtype'] ?? ''));
+            if ($table === null) {
+                continue;
+            }
+            $row = $DB->request([
+                'SELECT' => ['entities_id'],
+                'FROM'   => $table,
+                'WHERE'  => ['id' => $itemsId],
+            ])->current();
+            if ($row === false || $row === null) {
+                continue;
+            }
+            if ((int) ($row['entities_id'] ?? 0) !== $entityId) {
+                continue;
+            }
+            $out[] = $obj;
+        }
+
+        return $out;
+    }
+
+    private static function itemTable(string $itemtype): ?string
+    {
+        return match ($itemtype) {
+            'Computer' => 'glpi_computers',
+            default    => null,
+        };
     }
 
     private static function runNvdCriticalOs(array $mapping, int $mappingId): array
