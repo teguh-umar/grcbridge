@@ -95,6 +95,19 @@ check('GR-6 risk_sync needs a tested riskregister', Guards::sourceVersions('risk
     && !Guards::sourceVersions('risk_sync', ['riskregister' => '2.3.0'])['ok']
     && !Guards::sourceVersions('risk_sync', [])['ok']);
 
+// ---- backup_coverage_push source ----
+$g = Guards::sourceClasses('backup_coverage_push');
+check('GR-3 backup_coverage_push classes fail offline', !$g['ok']);
+
+$g = Guards::sourceVersions('backup_coverage_push', ['backupinfo' => '0.5.1']);
+check('GR-6 backup_coverage_push tested backupinfo passes', $g['ok'] && $g['reason'] === '');
+
+$g = Guards::sourceVersions('backup_coverage_push', ['backupinfo' => '0.5.2']);
+check('GR-6 backup_coverage_push untested backupinfo fails', !$g['ok'] && str_contains($g['reason'], 'backupinfo 0.5.2 not tested'));
+
+$g = Guards::sourceVersions('backup_coverage_push', []);
+check('GR-6 backup_coverage_push unknown version fails', !$g['ok'] && str_contains($g['reason'], 'unknown version'));
+
 // ---- decide(): full table ----
 // Offline, Plugin::isPluginActive() always returns false, so decide() cannot
 // reach the all-green path. Verify it fails gracefully at the first guard.

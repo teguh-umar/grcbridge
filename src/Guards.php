@@ -46,6 +46,7 @@ final class Guards
             'nvd_critical_os' => ['nvd' => self::TESTED_NVD],
             'risk_sync'       => ['riskregister' => self::TESTED_RISKREGISTER],
             'backup_unprotected_pct' => ['backupinfo' => self::TESTED_BACKUPINFO],
+            'backup_coverage_push' => ['backupinfo' => self::TESTED_BACKUPINFO],
             'drill_overdue_actions'  => ['drillreport' => self::TESTED_DRILLREPORT],
             default           => null,
         };
@@ -130,6 +131,23 @@ final class Guards
                     if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
                         return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
                     }
+                }
+                break;
+
+            case 'backup_coverage_push':
+                if (!Plugin::isPluginActive('backupinfo')) {
+                    return ['ok' => false, 'reason' => 'backupinfo plugin not active'];
+                }
+                foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
+                    if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
+                        return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
+                    }
+                }
+                if (!class_exists('\GlpiPlugin\Grcmanager\BackupCoverage')) {
+                    return ['ok' => false, 'reason' => 'grcmanager BackupCoverage class missing'];
+                }
+                if (!method_exists('\GlpiPlugin\Grcmanager\BackupCoverage', 'import')) {
+                    return ['ok' => false, 'reason' => 'grcmanager BackupCoverage::import() missing'];
                 }
                 break;
 
