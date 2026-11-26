@@ -16,6 +16,7 @@ without grcmanager is allowed; every mapping is then skipped with the reason.
 | `sac_eol_pct` | % of computers on an open SAC EOL finding | one-way, manual KRI |
 | `nvd_critical_os` | distinct (computer, critical OS CVE) pairs | one-way, manual KRI |
 | `backup_unprotected_pct` | % of mandatory-backup computers with no current backup (backupinfo) | one-way, manual KRI |
+| `backup_coverage_push` | per-computer backup status (backupinfo) into grcmanager Backup coverage | one-way, source `other`, no KRI |
 | `drill_overdue_actions` | overdue DR-drill improvement actions (drillreport) | one-way, manual KRI |
 | `risk_sync` | Risk Register risks, as grcmanager risks | two-way for title, treatment, status, owner |
 
@@ -51,6 +52,32 @@ with four rules, by design:
 These are not errors of the bridge. Read the ISMS consistency score with that in mind, or disable the four
 rules (untick them in the grcmanager configuration page, card "ISMS consistency checks") if the audit view should not count bridged risks. Decision of
 2026-11-16 (option A): leave it, no code change.
+
+## Backup coverage push (`backup_coverage_push`)
+
+Sends the per-computer backup status that backupinfo already holds (table
+`glpi_plugin_backupinfo_objects`, read through its own classes) into
+grcmanager's **Backup coverage** module. grcmanager matches the hosts to GLPI
+assets itself and computes its own KRI `critical_assets_without_backup` plus
+ISO A.8.13 evidence.
+
+- **Run now only**: grcmanager's `BackupCoverage::import()` needs a user
+  session, so the cron (`PushKri`) skips this mapping with the message
+  `needs "Run now" by an admin: grcmanager accepts this import only in a user
+  session`. An admin with the grcmanager Backup coverage update right runs it
+  from the settings page (Setup > ICT Tools > GRC Bridge).
+- **Active entity only (v1)**: only objects whose matched GLPI item is in the
+  user's active entity are sent. The message names the entity.
+- **Source `other`**: grcmanager normalises the source to `other` (there is no
+  Vinchin/Veritas label). A manual "other" CSV import in grcmanager for the
+  same entity replaces this push, and the reverse.
+- **What is sent**: one row per non-deleted backupinfo object, columns
+  `host,ip,job,last_success,last_attempt,result` (CSV via `fputcsv`, UTF-8,
+  LF). `result` = `failed` when `abnormal_chain` is set, `ok` when
+  `last_backup` is set, otherwise empty (unknown).
+- **Result recorded**: `last_status` ok/error, `last_value` = imported count,
+  `last_message` = `imported N (matched M, unmatched U) for entity "<name>"`,
+  or the errors from grcmanager.
 
 ## Tests
 

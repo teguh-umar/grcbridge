@@ -1,5 +1,40 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc16 (2026-11-26)
+
+New one-way mapping **`backup_coverage_push`**: pushes the per-computer backup
+status that backupinfo already holds into grcmanager's **Backup coverage**
+module. grcmanager matches the hosts to GLPI assets itself and computes its own
+KRI `critical_assets_without_backup` plus ISO A.8.13 evidence.
+
+- Installer seeds mapping row `backup_coverage_push` (`kri_id = 0`, `is_active =
+  0`), idempotent, like `risk_sync` (feeds no KRI; Active allowed without one).
+- Guard: backupinfo (tested 0.5.1-rc2 / 0.5.1), grcmanager (tested 2.80.0 /
+  2.86.0), and `method_exists('\GlpiPlugin\Grcmanager\BackupCoverage',
+  'import')`. Failed guard -> skipped with the reason.
+- Context check: no logged-in user (cron) -> skipped,
+  `needs "Run now" by an admin: grcmanager accepts this import only in a user
+  session`. Never fakes a session, never switches users, never writes
+  grcmanager tables directly.
+- Run now (user session): also requires
+  `\GlpiPlugin\Grcmanager\BackupCoverage::canManage()`; without it -> error
+  `you need the grcmanager Backup coverage update right`.
+- Rows (pure builder `Aggregate/BackupCoveragePush::rows()` / `::csv()`,
+  unit-tested): one row per backupinfo object that is not `source_deleted` and
+  whose matched GLPI item is in the user's active entity (v1). Columns
+  `host,ip,job,last_success,last_attempt,result`; `result` = `failed` when
+  `abnormal_chain` is set, `ok` when `last_backup` is set, otherwise empty.
+  CSV via `fputcsv` on `php://temp`, UTF-8, LF, with header line. Source
+  label `other`.
+- Calls `BackupCoverage::import('other', $csv)` and records on the mapping:
+  `last_status` ok/error, `last_value` = imported count,
+  `last_message` = `imported N (matched M, unmatched U) for entity "<name>"`,
+  or the errors from grcmanager.
+- No new front endpoint; reuses `front/cron.php` "Run now" (POST `mapping_id`
+  + `run`, CSRF checked by GLPI 11).
+- Pure builder unit tests (15 checks); guard tests added to
+  `tests/guards_test.php` (42 checks). Offline selfcheck passes.
+
 ## 0.1.0-rc15 (2026-11-25)
 
 - grcmanager 2.86.0 added to the tested versions (the version guard is an exact list). Checked against
