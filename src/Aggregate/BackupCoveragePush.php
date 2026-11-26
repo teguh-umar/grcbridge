@@ -1,0 +1,98 @@
+<?php
+// src/Aggregate/BackupCoveragePush.php
+//
+// Pure builder for the backup_coverage_push mapping: turns backupinfo objects
+// (from DbObjectStore::matched()) into rows for grcmanager's Backup coverage
+// import, and serialises them as CSV.
+//
+// No DB, no session: the runner (Cron) filters objects by the active entity
+// before calling rows(). This class only shapes data. v1 pushes the active
+// entity only; the message says so.
+namespace GlpiPlugin\Grcbridge\Aggregate;
+
+final class BackupCoveragePush
+{
+    public const COLUMNS = ['host', 'ip', 'job', 'last_success', 'last_attempt', 'result'];
+
+    /** Source label understood by grcmanager (there is no Vinchin/Veritas label). */
+    public const SOURCE = 'other';
+
+    /**
+     * Build one row per backupinfo object that is not source_deleted.
+     *
+     * @param list<array{
+     *   name:string, ip:string, job_name:string,
+     *   last_backup:string|null, abnormal_chain:string|null, source_deleted:int,
+     *   itemtype:string|null, items_id:int|null, match_state:string|null
+     * }> $objects
+     * @return list<array{
+     *   host:string, ip:string, job:string,
+     *   last_success:string, last_attempt:string, result:string
+     * }>
+     */
+    public static function rows(array $objects): array
+    {
+        $out = [];
+        foreach ($objects as $obj) {
+            if ((int) ($obj['source_deleted'] ?? 0) === 1) {
+                continue;
+            }
+            $last = (string) ($obj['last_backup'] ?? '');
+            $out[] = [
+                'host'         => (string) ($obj['name'] ?? ''),
+                'ip'           => (string) ($obj['ip'] ?? ''),
+                'job'          => (string) ($obj['job_name'] ?? ''),
+                'last_success' => $last,
+                'last_attempt' => $last,
+                'result'       => self::normalizeResult($obj),
+            ];
+        }
+
+        return $out;
+    }
+
+    private static function normalizeResult(array $obj): string
+    {
+        if ((string) ($obj['abnormal_chain'] ?? '') !== '') {
+            return 'failed';
+        }
+        if ((string) ($obj['last_backup'] ?? '') !== '') {
+            return 'ok';
+        }
+
+        return '';
+    }
+
+    /**
+     * Serialise rows as CSV with header line. UTF-8, LF, proper quoting via fputcsv.
+     *
+     * @param list<array{
+     *   host:string, ip:string, job:string,
+     *   last_success:string, last_attempt:string, result:string
+     * }> $rows
+     * @return string
+     */
+    public static function csv(array $rows): string
+    {
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return '';
+        }
+        fputcsv($handle, self::COLUMNS);
+        foreach ($rows as $row) {
+            fputcsv($handle, [
+                $row['host'],
+                $row['ip'],
+                $row['job'],
+                $row['last_success'],
+                $row['last_attempt'],
+                $row['result'],
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return str_replace("\r\n", "\n", $csv);
+    }
+}
