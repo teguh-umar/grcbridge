@@ -291,7 +291,7 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/scripts/glpi-ci.sh" dump-logs
 
   glpi-upgrade:
-    name: Upgrade from ${{ needs.detect.outputs.prev_tag }}
+    name: Upgrade from previous release
     needs: [detect, glpi-install]
     if: needs.detect.outputs.prev_tag != ''
     runs-on: ubuntu-latest
@@ -317,6 +317,8 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/scripts/glpi-ci.sh" deploy /tmp/pkg-prev "$KEY"
           docker exec glpi php bin/console plugin:install "$KEY" --force -u glpi --no-interaction
           docker exec glpi php bin/console plugin:activate "$KEY" --no-interaction
+          # Peringatan dari rilis lama bukan temuan untuk HEAD: mulai log bersih untuk upgrade.
+          bash "$GITHUB_WORKSPACE/.github/scripts/glpi-ci.sh" clear-log
       - name: Timpa dengan HEAD lalu upgrade
         run: |
           set -euo pipefail
