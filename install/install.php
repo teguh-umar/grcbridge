@@ -23,7 +23,7 @@ function plugin_grcbridge_install()
             `source` VARCHAR(32) NOT NULL DEFAULT '',
             `kri_id` INT UNSIGNED NOT NULL DEFAULT 0,
             `is_active` TINYINT NOT NULL DEFAULT 0,
-            `last_run` DATETIME NULL DEFAULT NULL,
+            `last_run` TIMESTAMP NULL DEFAULT NULL,
             `last_status` VARCHAR(16) NULL DEFAULT NULL,
             `last_value` DECIMAL(12,2) NULL DEFAULT NULL,
             `last_message` VARCHAR(255) NULL DEFAULT NULL,
@@ -61,7 +61,7 @@ function plugin_grcbridge_install()
             `source_hash` CHAR(40) NOT NULL DEFAULT '',
             `base_json` TEXT NULL,
             `state` VARCHAR(16) NOT NULL DEFAULT 'active',
-            `last_sync` DATETIME NULL DEFAULT NULL,
+            `last_sync` TIMESTAMP NULL DEFAULT NULL,
             `last_message` VARCHAR(255) NULL DEFAULT NULL,
             PRIMARY KEY (`id`),
             UNIQUE KEY `riskregister_risks_id` (`riskregister_risks_id`),
@@ -72,7 +72,14 @@ function plugin_grcbridge_install()
     if (!$DB->fieldExists($links, 'base_json', false)) {
         $DB->doQuery("ALTER TABLE `$links` ADD COLUMN `base_json` TEXT NULL AFTER `source_hash`");
     }
-    // rc7: two more KRI sources, seeded inactive and unmapped (idempotent, also on upgrade).
+    // GLPI 11 logs a "DATETIME fields are discouraged" warning for DATETIME columns (found by CI on
+    // GLPI 11.0.13). Tables made by earlier versions still have DATETIME: convert them, once.
+    foreach ([$table => 'last_run', $links => 'last_sync'] as $tbl => $col) {
+        $fields = $DB->listFields($tbl, false);
+        if (isset($fields[$col]) && stripos((string) $fields[$col]['Type'], 'datetime') === 0) {
+            $DB->doQuery("ALTER TABLE `$tbl` MODIFY `$col` TIMESTAMP NULL DEFAULT NULL");
+        }
+    }    // rc7: two more KRI sources, seeded inactive and unmapped (idempotent, also on upgrade).
     foreach (['backup_unprotected_pct', 'drill_overdue_actions'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {
             $DB->insert($table, [
