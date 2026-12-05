@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## Unreleased
+
+Found by the new suite CI (`glpi-install` on GLPI 11.0.13, PR #1): installing the plugin logged GLPI 11's warning `Usage of "DATETIME" fields is discouraged, please use "TIMESTAMP" fields instead`, twice.
+
+- `glpi_plugin_grcbridge_mappings.last_run` and `glpi_plugin_grcbridge_risklinks.last_sync` are created as `TIMESTAMP NULL DEFAULT NULL`, like `date_creation` and `date_mod`.
+- Existing installs: the install/upgrade hook converts either column once if it is still `DATETIME` (`ALTER TABLE … MODIFY … TIMESTAMP NULL DEFAULT NULL`). Values are kept. The step runs on every install/upgrade and does nothing once converted.
+- No version bump here: the next release number is set when this is merged with the unpushed local 0.1.0-rc15/rc16 work.
 ## 0.1.0-rc14 — 2026-11-22 (release candidate)
 
 grcmanager **2.80.0** is added to the tested list; before this, rc13's guard skipped all five mappings on 2.80.0 ("grcmanager 2.80.0 not tested").
