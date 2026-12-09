@@ -65,6 +65,12 @@ check('GR-6 sophosinfo 0.2.0 has no ticket Api: not tested for tickets',
 check('GR-6 unknown version fails', !Guards::sourceVersions('sophos_open_tickets', [])['ok']);
 check('GR-2 grcmanager 2.99.0.1266 (production VM build) is tested', Guards::grcmanagerVersion('2.99.0.1266')['ok']);
 check('GR-2 grcmanager 2.99.0 (git version) is not tested', !Guards::grcmanagerVersion('2.99.0')['ok']);
+check('GR-2 grcmanager 2.107.0 is tested', Guards::grcmanagerVersion('2.107.0')['ok']);
+foreach (['0.3.0-rc1', '0.3.0-rc2', '0.3.0'] as $v) {
+    foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'] as $src) {
+        check("GR-6 $src accepts sophosinfo $v", Guards::sourceVersions($src, ['sophosinfo' => $v])['ok']);
+    }
+}
 check('GR-6 sophosinfo 0.2.0-rc2 tested for the coverage KRIs', Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.2.0-rc2'])['ok']);
 
 done();

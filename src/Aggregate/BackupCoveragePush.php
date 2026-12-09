@@ -53,7 +53,8 @@ final class BackupCoveragePush
 
     private static function normalizeResult(array $obj): string
     {
-        if ((string) ($obj['abnormal_chain'] ?? '') !== '') {
+        // backupinfo stores abnormal_chain as a tinyint 0/1: "0" is not a failure.
+        if ((int) ($obj['abnormal_chain'] ?? 0) !== 0) {
             return 'failed';
         }
         if ((string) ($obj['last_backup'] ?? '') !== '') {

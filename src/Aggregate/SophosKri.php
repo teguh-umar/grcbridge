@@ -46,6 +46,11 @@ final class SophosKri
             }
             $num = $without;
             $what = sprintf('%d of %d computers without Sophos', $without, $den);
+            // sophosinfo REVISION 3: excepted Computers are already out of `without`; name them.
+            $excepted = max(0, (int) ($summary['computers_excepted'] ?? 0));
+            if ($excepted > 0) {
+                $what .= sprintf(', %d excepted', $excepted);
+            }
         } else {
             if ($linked <= 0) {
                 return self::skip('no computer linked to Sophos; not written');

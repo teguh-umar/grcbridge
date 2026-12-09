@@ -18,6 +18,10 @@ $base = [
 
 $r = SophosKri::calculate('sophos_uncovered_pct', $base, $now);
 check('uncovered: 2 of 10 = 20.00', $r['value'] === 20.0 && str_contains($r['message'], '2 of 10 computers without Sophos'));
+check('no excepted key or 0: comment does not mention it', !str_contains($r['message'], 'excepted')
+    && !str_contains(SophosKri::calculate('sophos_uncovered_pct', $base + ['computers_excepted' => 0], $now)['message'], 'excepted'));
+$x = SophosKri::calculate('sophos_uncovered_pct', $base + ['computers_excepted' => 3], $now);
+check('excepted computers are named, value unchanged', $x['value'] === 20.0 && str_contains($x['message'], '3 excepted'));
 $r = SophosKri::calculate('sophos_unhealthy_pct', $base, $now);
 check('unhealthy: (1+1) of 8 = 25.00, unknown not counted', $r['value'] === 25.0);
 $r = SophosKri::calculate('sophos_stale_pct', $base, $now);

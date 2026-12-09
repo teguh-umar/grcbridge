@@ -38,11 +38,25 @@ check('rows result ok when last_backup set', $rows[0]['result'] === 'ok');
 $rows = BackupCoveragePush::rows([
     obj(['name' => 'h1', 'last_backup' => null, 'abnormal_chain' => null]),
     obj(['name' => 'h2', 'last_backup' => '2026-11-25 02:00:00', 'abnormal_chain' => null]),
-    obj(['name' => 'h3', 'last_backup' => null, 'abnormal_chain' => 'broken']),
+    obj(['name' => 'h3', 'last_backup' => null, 'abnormal_chain' => 1]),
 ]);
 check('result empty when nothing', $rows[0]['result'] === '');
 check('result ok when last_backup', $rows[1]['result'] === 'ok');
 check('result failed when abnormal_chain', $rows[2]['result'] === 'failed');
+
+// abnormal_chain as backupinfo stores it: tinyint 0/1 (int from the store, string from a raw row).
+$rows = BackupCoveragePush::rows([
+    obj(['name' => 'h1', 'last_backup' => '2026-11-25 02:00:00', 'abnormal_chain' => 0]),
+    obj(['name' => 'h2', 'last_backup' => '2026-11-25 02:00:00', 'abnormal_chain' => '0']),
+    obj(['name' => 'h3', 'last_backup' => null, 'abnormal_chain' => 0]),
+    obj(['name' => 'h4', 'last_backup' => '2026-11-25 02:00:00', 'abnormal_chain' => 1]),
+    obj(['name' => 'h5', 'last_backup' => '2026-11-25 02:00:00', 'abnormal_chain' => '1']),
+]);
+check('abnormal_chain 0 with a backup = ok', $rows[0]['result'] === 'ok');
+check('abnormal_chain "0" with a backup = ok', $rows[1]['result'] === 'ok');
+check('abnormal_chain 0 without a backup = empty', $rows[2]['result'] === '');
+check('abnormal_chain 1 = failed', $rows[3]['result'] === 'failed');
+check('abnormal_chain "1" = failed', $rows[4]['result'] === 'failed');
 
 // ---- empty last_backup ----
 $rows = BackupCoveragePush::rows([obj(['name' => 'h1', 'last_backup' => null])]);

@@ -1,5 +1,18 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc19 (2026-12-10)
+
+- **Fix `backup_coverage_push` (rc16 to rc18): every row was sent as `failed`.** backupinfo stores `abnormal_chain`
+  as a tinyint 0/1, and the builder treated any non-empty value, `0` included, as a failure. Only a non-zero flag is a
+  failure now. If the mapping was run with an earlier version, grcmanager's Backup coverage (and what it computes from
+  it) holds wrong results: run it again, once per entity; the import replaces the rows of that source and entity.
+- grcmanager `2.107.0` added to the tested versions (`recordValue()` and the KRI tables unchanged from v2.106.0,
+  checked by the grcmanager owner). Not installed on staging.
+- sophosinfo `0.3.0-rc1`, `0.3.0-rc2` and `0.3.0` accepted for the three coverage KRIs, which were skipped on 0.3.x
+  ("not tested"). The ticket source keeps `0.3.0-rc1` and `0.3.0`.
+- The `sophos_uncovered_pct` comment names the excepted Computers (`computers_excepted`, sophosinfo revision 3) when
+  there are any. They are already out of the value.
+- Tests: `abnormal_chain` 0/1 as integer and string, the new versions, the excepted comment.
 ## 0.1.0-rc18 (2026-12-10)
 
 - **grcmanager `2.99.0.1266` added to the tested versions** (the production VM's build; the string exists only in that
