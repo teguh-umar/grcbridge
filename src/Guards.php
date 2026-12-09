@@ -11,7 +11,7 @@ use \Plugin;
  */
 final class Guards
 {
-    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0'];
+    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.106.0'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0'];
@@ -19,6 +19,8 @@ final class Guards
     /** backupinfo 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog (git diff v0.5.1-rc2 v0.5.1). */
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
+    /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -48,6 +50,7 @@ final class Guards
             'backup_unprotected_pct' => ['backupinfo' => self::TESTED_BACKUPINFO],
             'backup_coverage_push' => ['backupinfo' => self::TESTED_BACKUPINFO],
             'drill_overdue_actions'  => ['drillreport' => self::TESTED_DRILLREPORT],
+            'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
             default           => null,
         };
         if ($need === null) {
@@ -148,6 +151,24 @@ final class Guards
                 }
                 if (!method_exists('\GlpiPlugin\Grcmanager\BackupCoverage', 'import')) {
                     return ['ok' => false, 'reason' => 'grcmanager BackupCoverage::import() missing'];
+                }
+                break;
+
+            case 'sophos_uncovered_pct':
+            case 'sophos_unhealthy_pct':
+            case 'sophos_stale_pct':
+                if (!Plugin::isPluginActive('sophosinfo')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo plugin not active'];
+                }
+                if (!class_exists('\\GlpiPlugin\\Sophosinfo\\Api')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api class missing'];
+                }
+                if (!method_exists('\\GlpiPlugin\\Sophosinfo\\Api', 'coverageSummary')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api::coverageSummary() missing'];
+                }
+                if (!defined('\\GlpiPlugin\\Sophosinfo\\Api::VERSION')
+                    || (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::VERSION') < 1) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api version below 1'];
                 }
                 break;
 

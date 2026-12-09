@@ -164,6 +164,7 @@ final class ConfigSection
             'nvd'          => Guards::TESTED_NVD,
             'backupinfo'   => Guards::TESTED_BACKUPINFO,
             'drillreport'  => Guards::TESTED_DRILLREPORT,
+            'sophosinfo'   => Guards::TESTED_SOPHOSINFO,
         ];
         foreach ($tested as $plugin => $list) {
             $active  = Plugin::isPluginActive($plugin);

@@ -14,6 +14,7 @@ use GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct;
 use GlpiPlugin\Grcbridge\Aggregate\DrillOverdueActions;
 use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
 use GlpiPlugin\Grcbridge\Aggregate\SacEolPercent;
+use GlpiPlugin\Grcbridge\Aggregate\SophosKri;
 use GlpiPlugin\Grcbridge\Guards;
 use GlpiPlugin\Grcbridge\Writer;
 use \Plugin;
@@ -101,6 +102,7 @@ final class Cron extends \CommonGLPI
                 'nvd'          => Guards::pluginVersion('nvd'),
                 'backupinfo'   => Guards::pluginVersion('backupinfo'),
                 'drillreport'  => Guards::pluginVersion('drillreport'),
+                'sophosinfo'   => Guards::pluginVersion('sophosinfo'),
             ],
             'kri'            => self::loadKriRow((int) ($mapping['kri_id'] ?? 0)),
             'nvd_has_os_data'  => $source === 'nvd_critical_os' ? self::nvdHasOsData() : true,
@@ -123,6 +125,8 @@ final class Cron extends \CommonGLPI
                 $res = self::runDrillOverdue($mapping, $mappingId);
             } elseif ($source === 'backup_coverage_push') {
                 $res = self::runBackupCoveragePush($mapping, $mappingId);
+            } elseif (in_array($source, SophosKri::METRICS, true)) {
+                $res = self::runSophos($source, $mapping);
             } else {
                 $res = self::runNvdCriticalOs($mapping, $mappingId);
             }
@@ -197,6 +201,21 @@ final class Cron extends \CommonGLPI
 
         if ($result['value'] === null) {
             Toolbox::logInFile('grcbridge', 'backup_unprotected_pct: ' . $result['message'] . "\n");
+            return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $result['message']];
+        }
+
+        $write = Writer::write($mapping, (float) $result['value'], date('Y-m-d'), $result['message']);
+
+        return ['ok' => $write['ok'], 'status' => $write['status'], 'value' => (float) $result['value'],
+            'message' => $write['message'] . ' (' . $result['message'] . ')'];
+    }
+
+    private static function runSophos(string $source, array $mapping): array
+    {
+        $result = SophosKri::calculate($source, SophosKri::read(), time());
+
+        if ($result['value'] === null) {
+            Toolbox::logInFile('grcbridge', $source . ': ' . $result['message'] . "\n");
             return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $result['message']];
         }
 

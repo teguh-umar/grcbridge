@@ -73,7 +73,7 @@ migration path; it would need testing with real riskregister data first.
 
 | Source | Direction | What grcmanager receives |
 |---|---|---|
-| `sac_eol_pct`, `nvd_critical_os`, `backup_unprotected_pct`, `drill_overdue_actions` | one way | A daily value into a manual KRI the admin mapped |
+| `sac_eol_pct`, `nvd_critical_os`, `backup_unprotected_pct`, `drill_overdue_actions`, `sophos_uncovered_pct`, `sophos_unhealthy_pct`, `sophos_stale_pct` | one way | A daily value into a manual KRI the admin mapped |
 | `risk_sync` | two way for title, treatment, status, owner | Risk Register risks as grcmanager risks, in the same entity |
 
 See the README for the rules (governance in Risk Register, entities, consistency-check flags).

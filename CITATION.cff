@@ -8,8 +8,8 @@ authors:
     family-names: DHAMAR
 repository-code: "https://github.com/teguh-umar/grcbridge"
 license: GPL-3.0-or-later
-version: "0.1.0-rc16"
-date-released: "2026-11-26"
+version: "0.1.0-rc17"
+date-released: "2026-12-09"
 keywords:
   - glpi
   - glpi-plugin

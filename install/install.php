@@ -95,6 +95,15 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
+    foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'] as $kriSource) {
+        if (countElementsInTable($table, ['source' => $kriSource]) === 0) {
+            $DB->insert($table, [
+                'source' => $kriSource, 'kri_id' => 0, 'is_active' => 0,
+                'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+            ]);
+        }
+    }
 
     // Register the config right; Super-Admin gets full rights on install.
     $new_rights = array_values(array_diff(

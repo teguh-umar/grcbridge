@@ -20,6 +20,7 @@ check('GR-2 version 2.80.0 is tested', $g['ok'] && $g['reason'] === '');
 check('GR-2 version 2.53.0 is no longer tested', !Guards::grcmanagerVersion('2.53.0')['ok']);
 check('GR-2 version 2.40.0 is no longer tested', !Guards::grcmanagerVersion('2.40.0')['ok']);
 check('GR-2 version 2.86.0 is tested', Guards::grcmanagerVersion('2.86.0')['ok']);
+check('GR-2 version 2.106.0 is tested', Guards::grcmanagerVersion('2.106.0')['ok']);
 check('GR-2 version 2.54.0 is NOT tested', !Guards::grcmanagerVersion('2.54.0')['ok']);
 
 $g = Guards::grcmanagerVersion('2.39.0');

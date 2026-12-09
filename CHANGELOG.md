@@ -1,5 +1,24 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc17 (2026-12-09)
+
+- Shared library: ConfigTab r6 (canonical copy, byte-identical): installed versions on the ICT Tools settings page. API unchanged (CONTRACT_VERSION 1).
+
+Three one-way KRI sources from sophosinfo's read-only `GlpiPlugin\Sophosinfo\Api` (contract v1,
+`coverageSummary()`), all "higher is worse": `sophos_uncovered_pct`, `sophos_unhealthy_pct`
+(suspicious + bad, over linked), `sophos_stale_pct`. Counts only, no host or user data.
+
+- Installer seeds the three mapping rows inactive and unmapped (idempotent).
+- Guard: sophosinfo active, `Api` class, `coverageSummary()`, `Api::VERSION >= 1`; tested
+  versions `0.2.0-rc1` and `0.2.0`. **Both are listed before the staging check has run**: confirm on
+  staging, or take them out, before the next release candidate.
+- Not written (mapping skipped with the reason) when `sync_ok` is false, `synced_at` is missing or
+  older than 48 h, or the denominator is 0.
+- Reads all entities (no session in cron). Only one Sophos source may feed KRIs in production:
+  with sophosinfo as the source, grcmanager's own Sophos Central connector must stay off.
+- grcmanager `2.106.0` added to the tested versions: `RiskIndicator::recordValue()` is line-for-line identical to 2.86.0 (checked by the grcmanager owner on tags v2.86.0 and v2.106.0); the KRI tables are unchanged. Staging write test (2026-12-09, grcmanager 2.106.0, sophosinfo 0.2.0-rc1): guard passes; `Writer::write()` wrote a fictitious manual KRI and a same-day second write replaced the first (one row); the full run skipped with "sophosinfo data not current" because the staging seed connection never synced. The Sophos figures are therefore not yet written end to end by the cron path.
+- Tests: `tests/sophos_kri_test.php` (26 checks). Not yet run against a real sophosinfo.
+
 ## 0.1.0-rc16 (2026-11-26)
 
 New one-way mapping **`backup_coverage_push`**: pushes the per-computer backup
