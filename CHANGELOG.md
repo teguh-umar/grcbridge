@@ -19,6 +19,13 @@ Three one-way KRI sources from sophosinfo's read-only `GlpiPlugin\Sophosinfo\Api
 - grcmanager `2.106.0` added to the tested versions: `RiskIndicator::recordValue()` is line-for-line identical to 2.86.0 (checked by the grcmanager owner on tags v2.86.0 and v2.106.0); the KRI tables are unchanged. Staging write test (2026-12-09, grcmanager 2.106.0, sophosinfo 0.2.0-rc1): guard passes; `Writer::write()` wrote a fictitious manual KRI and a same-day second write replaced the first (one row); the full run skipped with "sophosinfo data not current" because the staging seed connection never synced. The Sophos figures are therefore not yet written end to end by the cron path.
 - Tests: `tests/sophos_kri_test.php` (26 checks). Not yet run against a real sophosinfo.
 
+### Installer: TIMESTAMP columns (from the suite CI work)
+
+Found by the new suite CI (`glpi-install` on GLPI 11.0.13, PR #1): installing the plugin logged GLPI 11's warning `Usage of "DATETIME" fields is discouraged, please use "TIMESTAMP" fields instead`, twice.
+
+- `glpi_plugin_grcbridge_mappings.last_run` and `glpi_plugin_grcbridge_risklinks.last_sync` are created as `TIMESTAMP NULL DEFAULT NULL`, like `date_creation` and `date_mod`.
+- Existing installs: the install/upgrade hook converts either column once if it is still `DATETIME` (`ALTER TABLE … MODIFY … TIMESTAMP NULL DEFAULT NULL`). Values are kept. The step runs on every install/upgrade and does nothing once converted.
+
 ## 0.1.0-rc16 (2026-11-26)
 
 New one-way mapping **`backup_coverage_push`**: pushes the per-computer backup
