@@ -19,6 +19,7 @@ without grcmanager is allowed; every mapping is then skipped with the reason.
 | `backup_coverage_push` | per-computer backup status (backupinfo) into grcmanager Backup coverage | one-way, source `other`, no KRI |
 | `drill_overdue_actions` | overdue DR-drill improvement actions (drillreport) | one-way, manual KRI |
 | `sophos_uncovered_pct`, `sophos_unhealthy_pct`, `sophos_stale_pct` | Sophos coverage, health and stale endpoints (sophosinfo Api) | one-way, manual KRI |
+| `sophos_open_tickets` | open Sophos tickets from sophosinfo; the comment lists the ticket numbers (plain text) | one-way, manual KRI |
 | `risk_sync` | Risk Register risks, as grcmanager risks | two-way for title, treatment, status, owner |
 
 The admin creates each KRI in grcmanager (type `manual`) and maps the source to it.

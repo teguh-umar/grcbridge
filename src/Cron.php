@@ -15,6 +15,7 @@ use GlpiPlugin\Grcbridge\Aggregate\DrillOverdueActions;
 use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
 use GlpiPlugin\Grcbridge\Aggregate\SacEolPercent;
 use GlpiPlugin\Grcbridge\Aggregate\SophosKri;
+use GlpiPlugin\Grcbridge\Aggregate\SophosOpenTickets;
 use GlpiPlugin\Grcbridge\Guards;
 use GlpiPlugin\Grcbridge\Writer;
 use \Plugin;
@@ -127,6 +128,8 @@ final class Cron extends \CommonGLPI
                 $res = self::runBackupCoveragePush($mapping, $mappingId);
             } elseif (in_array($source, SophosKri::METRICS, true)) {
                 $res = self::runSophos($source, $mapping);
+            } elseif ($source === 'sophos_open_tickets') {
+                $res = self::runSophosTickets($mapping);
             } else {
                 $res = self::runNvdCriticalOs($mapping, $mappingId);
             }
@@ -216,6 +219,22 @@ final class Cron extends \CommonGLPI
 
         if ($result['value'] === null) {
             Toolbox::logInFile('grcbridge', $source . ': ' . $result['message'] . "\n");
+            return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $result['message']];
+        }
+
+        $write = Writer::write($mapping, (float) $result['value'], date('Y-m-d'), $result['message']);
+
+        return ['ok' => $write['ok'], 'status' => $write['status'], 'value' => (float) $result['value'],
+            'message' => $write['message'] . ' (' . $result['message'] . ')'];
+    }
+
+    /** Open Sophos tickets: the value is the count, the KRI value comment lists the ticket numbers. */
+    private static function runSophosTickets(array $mapping): array
+    {
+        $result = SophosOpenTickets::calculate(SophosOpenTickets::read(), time());
+
+        if ($result['value'] === null) {
+            Toolbox::logInFile('grcbridge', 'sophos_open_tickets: ' . $result['message'] . "\n");
             return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $result['message']];
         }
 

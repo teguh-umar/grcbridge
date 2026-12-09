@@ -103,7 +103,7 @@ function plugin_grcbridge_install()
         ]);
     }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
-    foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'] as $kriSource) {
+    foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {
             $DB->insert($table, [
                 'source' => $kriSource, 'kri_id' => 0, 'is_active' => 0,

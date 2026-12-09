@@ -1,5 +1,27 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc18 (2026-12-10)
+
+- **grcmanager `2.99.0.1266` added to the tested versions** (the production VM's build; the string exists only in that
+  zip, git says 2.99.0, which stays untested). Checked by the grcmanager owner on the zip: `RiskIndicator::recordValue()`
+  and the KRI tables are identical to 2.86.0 and 2.106.0. Without it every mapping on the VM is skipped
+  ("grcmanager 2.99.0.1266 not tested"). When the VM moves to an official release, its version string must be listed too.
+- **sophosinfo `0.2.0-rc2` added** for the three coverage KRIs (Api v1 unchanged; installed on staging, not run against
+  grcbridge there yet).
+- **New one-way source `sophos_open_tickets`** (higher is worse): the number of open tickets that sophosinfo opened for
+  Sophos findings, from `Api::ticketSummary()` (contract revision 2, sophosinfo 0.3.0). The KRI value comment lists the
+  ticket NUMBERS only, per finding, newest first, e.g. `open Sophos tickets 5 (health_bad 2: #1207 #1201; stale 3: ...)`.
+  At most 10 numbers per finding, then `+N more`; the whole comment is capped at 245 bytes (grcmanager's comment column is
+  TEXT and, in MySQL strict mode, a comment that does not fit makes `recordValue()` return false and loses the day's value).
+  grcmanager shows the comment as escaped plain text, so the numbers are not clickable without a grcmanager change.
+  Nothing is written to `RiskIndicator.tickets_id` (that field belongs to `RiskIndicator::createTicket()`), and grcbridge
+  creates no tickets.
+- Guard: sophosinfo active, `Api::ticketSummary()` present, `Api::REVISION >= 2`; tested sophosinfo `0.3.0-rc1` and
+  `0.3.0`, **listed before any staging run** (sophosinfo 0.3.0 does not exist yet). Same not-current rules as the other
+  Sophos KRIs (sync failed, older than 48 h, or revision below 2: not written). If the sophosinfo ticket feature is off,
+  the Api answers zeros and the KRI is written as 0.
+- Installer seeds `sophos_open_tickets` inactive and unmapped (idempotent).
+- Tests: `tests/sophos_tickets_test.php` (21 checks). Not run against a real sophosinfo 0.3.0.
 ## 0.1.0-rc17 (2026-12-09)
 
 - Shared library: ConfigTab r6 (canonical copy, byte-identical): installed versions on the ICT Tools settings page. API unchanged (CONTRACT_VERSION 1).

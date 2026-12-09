@@ -11,7 +11,8 @@ use \Plugin;
  */
 final class Guards
 {
-    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.106.0'];
+    /** 2.99.0.1266 is the production VM's test build (version string only in that zip; git says 2.99.0). */
+    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0'];
@@ -20,7 +21,9 @@ final class Guards
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
     /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
-    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0'];
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0'];
+    /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
+    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -51,6 +54,7 @@ final class Guards
             'backup_coverage_push' => ['backupinfo' => self::TESTED_BACKUPINFO],
             'drill_overdue_actions'  => ['drillreport' => self::TESTED_DRILLREPORT],
             'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
+            'sophos_open_tickets' => ['sophosinfo' => self::TESTED_SOPHOSINFO_TICKETS],
             default           => null,
         };
         if ($need === null) {
@@ -169,6 +173,22 @@ final class Guards
                 if (!defined('\\GlpiPlugin\\Sophosinfo\\Api::VERSION')
                     || (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::VERSION') < 1) {
                     return ['ok' => false, 'reason' => 'sophosinfo Api version below 1'];
+                }
+                break;
+
+            case 'sophos_open_tickets':
+                if (!Plugin::isPluginActive('sophosinfo')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo plugin not active'];
+                }
+                if (!class_exists('\\GlpiPlugin\\Sophosinfo\\Api')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api class missing'];
+                }
+                if (!method_exists('\\GlpiPlugin\\Sophosinfo\\Api', 'ticketSummary')) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api::ticketSummary() missing'];
+                }
+                if (!defined('\\GlpiPlugin\\Sophosinfo\\Api::REVISION')
+                    || (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::REVISION') < 2) {
+                    return ['ok' => false, 'reason' => 'sophosinfo Api revision below 2'];
                 }
                 break;
 

@@ -29,20 +29,13 @@ final class SophosKri
         if (!in_array($metric, self::METRICS, true)) {
             return self::skip(sprintf('unknown metric %s', $metric));
         }
-        if (empty($summary['sync_ok'])) {
-            return self::skip('sophosinfo data not current (last sync failed or no connection); not written');
+        $stale = self::notCurrent($summary, $now);
+        if ($stale !== null) {
+            return self::skip($stale);
         }
-        $syncedAt = (string) ($summary['synced_at'] ?? '');
-        $ts = $syncedAt === '' ? false : strtotime($syncedAt);
-        if ($ts === false) {
-            return self::skip('sophosinfo data not current (no sync time); not written');
-        }
-        if ($now - $ts > self::MAX_AGE_HOURS * 3600) {
-            return self::skip(sprintf('sophosinfo data not current (synced %s, older than %d h); not written',
-                $syncedAt, self::MAX_AGE_HOURS));
-        }
+        $syncedAt = (string) $summary['synced_at'];
 
-        $linked  = max(0, (int) ($summary['linked'] ?? 0));
+        $linked = max(0, (int) ($summary['linked'] ?? 0));
         $without = max(0, (int) ($summary['computers_without_sophos'] ?? 0));
         $health  = (array) ($summary['health'] ?? []);
 
@@ -74,11 +67,41 @@ final class SophosKri
     }
 
     /**
+     * PURE. Why sophosinfo data must not be used, or null when it is current. Shared by every
+     * sophosinfo-fed source: a stale or failed sync is never turned into a number.
+     *
+     * @param array<string,mixed> $summary any sophosinfo Api result carrying sync_ok / synced_at
+     */
+    public static function notCurrent(array $summary, int $now): ?string
+    {
+        if (empty($summary['sync_ok'])) {
+            return 'sophosinfo data not current (last sync failed or no connection); not written';
+        }
+        $syncedAt = (string) ($summary['synced_at'] ?? '');
+        $ts = $syncedAt === '' ? false : strtotime($syncedAt);
+        if ($ts === false) {
+            return 'sophosinfo data not current (no sync time); not written';
+        }
+        if ($now - $ts > self::MAX_AGE_HOURS * 3600) {
+            return sprintf('sophosinfo data not current (synced %s, older than %d h); not written',
+                $syncedAt, self::MAX_AGE_HOURS);
+        }
+
+        return null;
+    }
+
+    /**
      * Reader (staging-tested): sophosinfo's own summary over all entities.
      *
      * @return array<string,mixed>
      */
     public static function read(): array
+    {
+        return (array) \GlpiPlugin\Sophosinfo\Api::coverageSummary(self::allEntityIds(), 'all');
+    }
+
+    /** @return list<int> every entity id (the bridge runs without a user, so no session scope) */
+    public static function allEntityIds(): array
     {
         global $DB;
 
@@ -87,7 +110,7 @@ final class SophosKri
             $ids[] = (int) $row['id'];
         }
 
-        return (array) \GlpiPlugin\Sophosinfo\Api::coverageSummary($ids, 'all');
+        return $ids;
     }
 
     /** @return array{value: null, message: string} */
