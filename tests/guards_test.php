@@ -103,8 +103,13 @@ check('GR-3 backup_coverage_push classes fail offline', !$g['ok']);
 $g = Guards::sourceVersions('backup_coverage_push', ['backupinfo' => '0.5.1']);
 check('GR-6 backup_coverage_push tested backupinfo passes', $g['ok'] && $g['reason'] === '');
 
-$g = Guards::sourceVersions('backup_coverage_push', ['backupinfo' => '0.5.2']);
-check('GR-6 backup_coverage_push untested backupinfo fails', !$g['ok'] && str_contains($g['reason'], 'backupinfo 0.5.2 not tested'));
+foreach (['0.5.2', '0.6.0-rc1', '0.6.0-rc2'] as $v) {
+    check("GR-6 backup_coverage_push backupinfo $v passes", Guards::sourceVersions('backup_coverage_push', ['backupinfo' => $v])['ok']);
+}
+check('backup Api not available offline', !Guards::backupApiAvailable());
+
+$g = Guards::sourceVersions('backup_coverage_push', ['backupinfo' => '0.5.3']);
+check('GR-6 backup_coverage_push untested backupinfo fails', !$g['ok'] && str_contains($g['reason'], 'backupinfo 0.5.3 not tested'));
 
 $g = Guards::sourceVersions('backup_coverage_push', []);
 check('GR-6 backup_coverage_push unknown version fails', !$g['ok'] && str_contains($g['reason'], 'unknown version'));

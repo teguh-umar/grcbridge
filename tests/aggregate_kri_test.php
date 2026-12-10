@@ -48,7 +48,8 @@ check('GR-3 drill classes fail offline', !Guards::sourceClasses('drill_overdue_a
 check('GR-6 backupinfo 0.5.1-rc2 and 0.5.1 are tested',
     Guards::sourceVersions('backup_unprotected_pct', ['backupinfo' => '0.5.1-rc2'])['ok']
     && Guards::sourceVersions('backup_unprotected_pct', ['backupinfo' => '0.5.1'])['ok']);
-check('GR-6 backupinfo 0.5.2 is not tested', !Guards::sourceVersions('backup_unprotected_pct', ['backupinfo' => '0.5.2'])['ok']);
+check('GR-6 backupinfo 0.5.2 tested, 0.5.3 not', Guards::sourceVersions('backup_unprotected_pct', ['backupinfo' => '0.5.2'])['ok']
+    && !Guards::sourceVersions('backup_unprotected_pct', ['backupinfo' => '0.5.3'])['ok']);
 check('GR-6 drillreport 1.0.0 tested, 1.1.0 not',
     Guards::sourceVersions('drill_overdue_actions', ['drillreport' => '1.0.0'])['ok']
     && !Guards::sourceVersions('drill_overdue_actions', ['drillreport' => '1.1.0'])['ok']);

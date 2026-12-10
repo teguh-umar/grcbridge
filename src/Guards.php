@@ -17,13 +17,17 @@ final class Guards
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0'];
     public const TESTED_NVD          = ['2.6.0', '2.7.0', '2.7.1-rc1'];
-    /** backupinfo 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog (git diff v0.5.1-rc2 v0.5.1). */
-    public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1'];
+    /**
+     * 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog; 0.5.2 did not change
+     * Policy, Rpo, Status or DbObjectStore (git diff). 0.6.0-rc1 adds the public Api; rc2 differs
+     * from rc1 only in ConfigTab and the version.
+     */
+    public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
     /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
-    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0'];
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
-    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0'];
+    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -96,6 +100,14 @@ final class Guards
         return ['ok' => true, 'reason' => ''];
     }
 
+    /** backupinfo has its public contract Api (0.6.0 and later). Without it the 0.5.x classes are read. */
+    public static function backupApiAvailable(): bool
+    {
+        return class_exists('\\GlpiPlugin\\Backupinfo\\Api')
+            && defined('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
+            && (int) constant('\\GlpiPlugin\\Backupinfo\\Api::REVISION') >= 1;
+    }
+
     /** GR-3: source-plugin classes exist for the given source. */
     public static function sourceClasses(string $source): array
     {
@@ -131,24 +143,19 @@ final class Guards
                 break;
 
             case 'backup_unprotected_pct':
-                if (!Plugin::isPluginActive('backupinfo')) {
-                    return ['ok' => false, 'reason' => 'backupinfo plugin not active'];
-                }
-                foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
-                    if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
-                        return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
-                    }
-                }
-                break;
-
             case 'backup_coverage_push':
                 if (!Plugin::isPluginActive('backupinfo')) {
                     return ['ok' => false, 'reason' => 'backupinfo plugin not active'];
                 }
-                foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
-                    if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
-                        return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
+                if (!self::backupApiAvailable()) {
+                    foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
+                        if (!class_exists('\\GlpiPlugin\\Backupinfo\\' . $cls)) {
+                            return ['ok' => false, 'reason' => 'backupinfo ' . $cls . ' class missing'];
+                        }
                     }
+                }
+                if ($source === 'backup_unprotected_pct') {
+                    break;
                 }
                 if (!class_exists('\GlpiPlugin\Grcmanager\BackupCoverage')) {
                     return ['ok' => false, 'reason' => 'grcmanager BackupCoverage class missing'];

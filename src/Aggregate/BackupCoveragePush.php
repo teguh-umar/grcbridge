@@ -1,13 +1,13 @@
 <?php
 // src/Aggregate/BackupCoveragePush.php
 //
-// Pure builder for the backup_coverage_push mapping: turns backupinfo objects
-// (from DbObjectStore::matched()) into rows for grcmanager's Backup coverage
-// import, and serialises them as CSV.
+// Pure builder for the backup_coverage_push mapping: turns backupinfo data into
+// rows for grcmanager's Backup coverage import, and serialises them as CSV.
+//   rowsFromApi()  rows of Api::backupObjects() (backupinfo 0.6.0, REVISION 1);
+//   rows()         DbObjectStore::matched() objects (backupinfo 0.5.x).
 //
-// No DB, no session: the runner (Cron) filters objects by the active entity
-// before calling rows(). This class only shapes data. v1 pushes the active
-// entity only; the message says so.
+// No DB, no session: the runner (Cron) limits the data to the active entity
+// before calling either. v1 pushes the active entity only; the message says so.
 namespace GlpiPlugin\Grcbridge\Aggregate;
 
 final class BackupCoveragePush
@@ -45,6 +45,33 @@ final class BackupCoveragePush
                 'last_success' => $last,
                 'last_attempt' => $last,
                 'result'       => self::normalizeResult($obj),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * One row per Api row (a backup object and job). last_result is already
+     * success | warning | failed | unknown, which grcmanager reads as it is.
+     *
+     * @param list<array<string,mixed>> $apiRows rows of Api::backupObjects()
+     * @return list<array{
+     *   host:string, ip:string, job:string,
+     *   last_success:string, last_attempt:string, result:string
+     * }>
+     */
+    public static function rowsFromApi(array $apiRows): array
+    {
+        $out = [];
+        foreach ($apiRows as $row) {
+            $out[] = [
+                'host'         => (string) ($row['name'] ?? ''),
+                'ip'           => (string) ($row['ip'] ?? ''),
+                'job'          => (string) ($row['job_name'] ?? ''),
+                'last_success' => (string) ($row['last_success'] ?? ''),
+                'last_attempt' => (string) ($row['last_attempt'] ?? ''),
+                'result'       => (string) ($row['last_result'] ?? ''),
             ];
         }
 

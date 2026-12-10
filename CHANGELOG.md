@@ -1,5 +1,21 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc20 (2026-12-10)
+
+- **Backup sources read backupinfo's public `Api` (revision 1, backupinfo 0.6.0)** when it is there. On backupinfo
+  0.5.x they read the same classes as before.
+- On 0.6.0 only:
+  - `backup_unprotected_pct` and `backup_coverage_push` write nothing when the backup data is not current: a sync of an
+    active connection failed or never ran, there is no active connection, or the oldest sync is older than 48 h. The
+    mapping shows `skipped` with the reason. One broken connection is enough.
+  - The push leaves out copy jobs and objects of inactive connections, sends `last_attempt` from the newest run
+    (it was a copy of `last_success`), and sends `success`, `warning`, `failed` or `unknown` (it was `ok`, `failed` or
+    empty).
+- backupinfo `0.5.2`, `0.6.0-rc1` and `0.6.0-rc2` added to the tested versions. The final `0.6.0` is not listed yet.
+- **Fix (rc17 to rc19): the daily task `PushKri` did not run the four Sophos sources**, so their KRIs got a value
+  only from "Run now". It runs them now; an inactive mapping is still skipped.
+- sophosinfo `0.3.1-rc1` added to the tested versions (`Api` unchanged from 0.3.0, by git diff).
+
 ## 0.1.0-rc19 (2026-12-10)
 
 - **Fix `backup_coverage_push` (rc16 to rc18): every row was sent as `failed`.** backupinfo stores `abnormal_chain`

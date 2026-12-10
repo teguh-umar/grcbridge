@@ -57,26 +57,33 @@ rules (untick them in the grcmanager configuration page, card "ISMS consistency 
 
 ## Backup coverage push (`backup_coverage_push`)
 
-Sends the per-computer backup status that backupinfo already holds (table
-`glpi_plugin_backupinfo_objects`, read through its own classes) into
+Sends the per-computer backup status that backupinfo already holds into
 grcmanager's **Backup coverage** module. grcmanager matches the hosts to GLPI
 assets itself and computes its own KRI `critical_assets_without_backup` plus
 ISO A.8.13 evidence.
 
 - **Run now only**: grcmanager's `BackupCoverage::import()` needs a user
-  session, so the cron (`PushKri`) skips this mapping with the message
-  `needs "Run now" by an admin: grcmanager accepts this import only in a user
-  session`. An admin with the grcmanager Backup coverage update right runs it
-  from the settings page (Setup > ICT Tools > GRC Bridge).
+  session, so the daily task (`PushKri`) does not run this mapping. An admin with
+  the grcmanager Backup coverage update right runs it from the settings page
+  (Setup > ICT Tools > GRC Bridge).
 - **Active entity only (v1)**: only objects whose matched GLPI item is in the
   user's active entity are sent. The message names the entity.
 - **Source `other`**: grcmanager normalises the source to `other` (there is no
   Vinchin/Veritas label). A manual "other" CSV import in grcmanager for the
   same entity replaces this push, and the reverse.
-- **What is sent**: one row per non-deleted backupinfo object, columns
-  `host,ip,job,last_success,last_attempt,result` (CSV via `fputcsv`, UTF-8,
-  LF). `result` = `failed` when `abnormal_chain` is set, `ok` when
-  `last_backup` is set, otherwise empty (unknown).
+- **What is sent**: columns `host,ip,job,last_success,last_attempt,result`
+  (CSV via `fputcsv`, UTF-8, LF).
+  - backupinfo 0.6.0: the rows of `Api::backupObjects()` for the active entity,
+    one per backup object and job. Copy jobs, objects deleted on the backup
+    server and objects of inactive connections are left out. `result` is
+    `success`, `warning`, `failed` or `unknown`.
+  - backupinfo 0.5.x (no `Api`): one row per non-deleted backup object. `result`
+    = `failed` when `abnormal_chain` is set, `ok` when `last_backup` is set,
+    otherwise empty (unknown); `last_attempt` is a copy of `last_success`.
+- **Data not current (backupinfo 0.6.0)**: when a sync of an active connection
+  failed or never ran, there is no active connection, or the oldest sync is
+  older than 48 h, nothing is imported and the mapping shows `skipped`. The same
+  rule holds for the `backup_unprotected_pct` KRI.
 - **Result recorded**: `last_status` ok/error, `last_value` = imported count,
   `last_message` = `imported N (matched M, unmatched U) for entity "<name>"`,
   or the errors from grcmanager.

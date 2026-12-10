@@ -73,4 +73,15 @@ foreach (['0.3.0-rc1', '0.3.0-rc2', '0.3.0'] as $v) {
 }
 check('GR-6 sophosinfo 0.2.0-rc2 tested for the coverage KRIs', Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.2.0-rc2'])['ok']);
 
+// ---- the daily task runs every source except the session-bound push ----
+require GRCBRIDGE_ROOT . '/src/Cron.php';
+$daily = \GlpiPlugin\Grcbridge\Cron::DAILY_SOURCES;
+foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets', 'backup_unprotected_pct', 'risk_sync'] as $source) {
+    check("daily task runs $source", in_array($source, $daily, true));
+}
+check('daily task leaves out backup_coverage_push', !in_array('backup_coverage_push', $daily, true));
+check('0.3.1-rc1 accepted for coverage and tickets',
+    \GlpiPlugin\Grcbridge\Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.1-rc1'])['ok']
+    && \GlpiPlugin\Grcbridge\Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.1-rc1'])['ok']);
+
 done();

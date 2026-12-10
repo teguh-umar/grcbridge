@@ -24,6 +24,16 @@ use Toolbox;
 
 final class Cron extends \CommonGLPI
 {
+    /**
+     * Sources the daily task runs. backup_coverage_push is not one of them: grcmanager accepts that
+     * import only in a user session. An inactive mapping is skipped without a write.
+     */
+    public const DAILY_SOURCES = [
+        'sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions',
+        'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets',
+        'risk_sync',
+    ];
+
     public static function getTypeName($nb = 0)
     {
         return 'GRC Bridge';
@@ -32,20 +42,20 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup and drill KRIs, backup coverage push, and Risk Register risks into grcmanager', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager', 'grcbridge')],
             default   => [],
         };
     }
 
     /**
-     * Cron entry point. Runs both mappings.
+     * Cron entry point. Runs every source in DAILY_SOURCES.
      *
      * @return int 1 when anything ran, 0 otherwise (CronTask contract)
      */
     public static function cronPushKri(\CronTask $task): int
     {
         $ran = 0;
-        foreach (['sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions', 'risk_sync'] as $source) {
+        foreach (self::DAILY_SOURCES as $source) {
             try {
                 $res = self::runMappingBySource($source);
                 $ran++;
@@ -200,7 +210,17 @@ final class Cron extends \CommonGLPI
 
     private static function runBackupUnprotected(array $mapping, int $mappingId): array
     {
-        $result = BackupUnprotectedPct::calculate(BackupUnprotectedPct::read());
+        if (Guards::backupApiAvailable()) {
+            $counts = BackupUnprotectedPct::readApi();
+            $stale  = BackupUnprotectedPct::notCurrent($counts, time());
+            if ($stale !== '') {
+                Toolbox::logInFile('grcbridge', 'backup_unprotected_pct: ' . $stale . "; not written\n");
+                return ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $stale . '; not written'];
+            }
+        } else {
+            $counts = BackupUnprotectedPct::read();
+        }
+        $result = BackupUnprotectedPct::calculate($counts);
 
         if ($result['value'] === null) {
             Toolbox::logInFile('grcbridge', 'backup_unprotected_pct: ' . $result['message'] . "\n");
@@ -297,11 +317,24 @@ final class Cron extends \CommonGLPI
         ])->current();
         $entityName = (string) ($entityRow['name'] ?? (string) $entityId);
 
-        // ---- Read backupinfo objects matched to GLPI items, active entity only ----
-        $objects = (new \GlpiPlugin\Backupinfo\Sync\DbObjectStore())->matched();
-        $objects = self::filterByActiveEntity($objects, $entityId);
-
-        $rows = BackupCoveragePush::rows($objects);
+        // ---- Read backupinfo data of Computers in the active entity ----
+        if (Guards::backupApiAvailable()) {
+            $answer = \GlpiPlugin\Backupinfo\Api::backupObjects([$entityId]);
+            if (empty($answer['ok'])) {
+                return ['ok' => false, 'status' => 'error', 'value' => null,
+                    'message' => 'backupinfo Api: ' . (string) ($answer['error'] ?? 'no answer')];
+            }
+            // The import replaces the entity's rows: never replace them with data that is not current.
+            $stale = BackupUnprotectedPct::notCurrent($answer, time());
+            if ($stale !== '') {
+                return ['ok' => false, 'status' => 'skipped', 'value' => null,
+                    'message' => $stale . '; nothing imported'];
+            }
+            $rows = BackupCoveragePush::rowsFromApi((array) $answer['rows']);
+        } else {
+            $objects = (new \GlpiPlugin\Backupinfo\Sync\DbObjectStore())->matched();
+            $rows = BackupCoveragePush::rows(self::filterByActiveEntity($objects, $entityId));
+        }
         $csv = BackupCoveragePush::csv($rows);
 
         // ---- Call grcmanager's own import ----
