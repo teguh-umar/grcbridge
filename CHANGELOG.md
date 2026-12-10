@@ -1,5 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc22 (2026-12-10)
+
+- riskregister `2.3.2` added to the tested versions, for `sac_eol_pct` and `risk_sync`. The risk and category
+  tables and the Finding classes are unchanged from 2.2.0 (git diff). `risk_sync` was run on staging with 2.3.2;
+  `sac_eol_pct` was not (sac is not installed there).
+
 ## 0.1.0-rc21 (2026-12-10)
 
 - **Fix (since rc16): `backup_coverage_push` could not run from the settings page.** It was skipped with
