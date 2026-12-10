@@ -25,9 +25,11 @@ final class Guards
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
     /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
-    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1'];
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
-    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1'];
+    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1'];
+    /** Sources that write to no KRI: the guard asks for none, and the settings page offers none. */
+    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -289,8 +291,8 @@ final class Guards
             return $g;
         }
 
-        // risk_sync feeds risks, not a KRI: no KRI to check.
-        if ($ctx['source'] !== 'risk_sync') {
+        // risk_sync feeds risks and backup_coverage_push feeds Backup coverage: no KRI to check.
+        if (!in_array($ctx['source'], self::NO_KRI_SOURCES, true)) {
             $g = self::kriAttributes($ctx['kri']);
             if (!$g['ok']) {
                 return $g;

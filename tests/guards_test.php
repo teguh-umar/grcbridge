@@ -142,4 +142,10 @@ $d = Guards::decide([
 ]);
 check('decide unmapped KRI fails', !$d['ok']);
 
+// ---- sources without a KRI ----
+check('push and risk_sync need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push']);
+check('0.3.1 accepted for coverage and tickets',
+    Guards::sourceVersions('sophos_uncovered_pct', ['sophosinfo' => '0.3.1'])['ok']
+    && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.1'])['ok']);
+
 done();

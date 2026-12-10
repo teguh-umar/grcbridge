@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc21 (2026-12-10)
+
+- **Fix (since rc16): `backup_coverage_push` could not run from the settings page.** It was skipped with
+  `KRI not mapped` although it writes to no KRI, and saving its mapping always stored no KRI. It needs none now, and
+  the settings page shows its target instead of a KRI list. So on rc16 to rc20 the push did not run unless the
+  mapping row was edited by hand.
+- sophosinfo `0.3.1` added to the tested versions (`Api` unchanged from 0.3.0, by git diff).
 ## 0.1.0-rc20 (2026-12-10)
 
 - **Backup sources read backupinfo's public `Api` (revision 1, backupinfo 0.6.0)** when it is there. On backupinfo

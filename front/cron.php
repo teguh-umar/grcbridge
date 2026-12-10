@@ -6,6 +6,7 @@
 include('../../../inc/includes.php');
 
 use GlpiPlugin\Grcbridge\Cron;
+use GlpiPlugin\Grcbridge\Guards;
 use GlpiPlugin\Grcbridge\RightDefinition;
 
 Session::checkRight(RightDefinition::CONFIG, UPDATE);   // throws AccessDenied (HTTP 403) without the right
@@ -35,7 +36,7 @@ if (!empty($_POST['save'])) {
     $active = !empty($_POST['is_active']) ? 1 : 0;
     $error  = '';
 
-    if (in_array($mapping['source'], ['risk_sync', 'backup_coverage_push'], true)) {
+    if (in_array($mapping['source'], Guards::NO_KRI_SOURCES, true)) {
         $kriId = 0; // feeds grcmanager directly, no KRI; Active is allowed without one
     } elseif ($kriId > 0) {
         $kri = null;
