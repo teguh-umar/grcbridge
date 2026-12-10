@@ -12,7 +12,7 @@ use \Plugin;
 final class Guards
 {
     /** 2.99.0.1266 is the production VM's test build (version string only in that zip; git says 2.99.0). */
-    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0'];
+    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0', '2.108.0'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0', '2.3.2'];
@@ -20,7 +20,8 @@ final class Guards
     /**
      * 0.5.1-rc2 and 0.5.1 differ only in the version string and the changelog; 0.5.2 did not change
      * Policy, Rpo, Status or DbObjectStore (git diff). 0.6.0-rc1 adds the public Api; rc2 differs
-     * from rc1 only in ConfigTab and the version.
+     * from rc1 only in ConfigTab and the version. This list now matters only for a backupinfo without
+     * the Api: with Api::REVISION >= 1 the revision is the guard (sourceVersions()).
      */
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
@@ -50,8 +51,14 @@ final class Guards
      *
      * @param array<string,string> $versions plugin key => installed version
      */
-    public static function sourceVersions(string $source, array $versions): array
+    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0): array
     {
+        // backupinfo's public Api is a contract (REVISION only goes up, keys are only added), so a
+        // new backupinfo release needs no grcbridge release.
+        if ($backupApiRevision >= 1 && in_array($source, ['backup_unprotected_pct', 'backup_coverage_push'], true)) {
+            return ['ok' => true, 'reason' => ''];
+        }
+
         $need = match ($source) {
             'sac_eol_pct'     => ['sac' => self::TESTED_SAC, 'riskregister' => self::TESTED_RISKREGISTER],
             'nvd_critical_os' => ['nvd' => self::TESTED_NVD],
@@ -105,9 +112,15 @@ final class Guards
     /** backupinfo has its public contract Api (0.6.0 and later). Without it the 0.5.x classes are read. */
     public static function backupApiAvailable(): bool
     {
-        return class_exists('\\GlpiPlugin\\Backupinfo\\Api')
-            && defined('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
-            && (int) constant('\\GlpiPlugin\\Backupinfo\\Api::REVISION') >= 1;
+        return self::backupApiRevision() >= 1;
+    }
+
+    /** Api::REVISION of backupinfo, 0 when there is no Api (or the plugin is not loaded). */
+    public static function backupApiRevision(): int
+    {
+        return class_exists('\\GlpiPlugin\\Backupinfo\\Api') && defined('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
+            ? (int) constant('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
+            : 0;
     }
 
     /** GR-3: source-plugin classes exist for the given source. */
@@ -286,7 +299,7 @@ final class Guards
             return $g;
         }
 
-        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []));
+        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision());
         if (!$g['ok']) {
             return $g;
         }

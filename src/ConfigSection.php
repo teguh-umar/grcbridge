@@ -174,11 +174,17 @@ final class ConfigSection
             $active  = Plugin::isPluginActive($plugin);
             $version = Guards::pluginVersion($plugin);
             $isTested = in_array($version, $list, true);
+            $label = $isTested ? 'yes (' . implode(', ', $list) . ')' : 'no (tested: ' . implode(', ', $list) . ')';
+            // backupinfo with its public Api is accepted by contract revision, not by version.
+            if ($plugin === 'backupinfo' && $active && Guards::backupApiAvailable()) {
+                $isTested = true;
+                $label = 'yes (Api revision ' . Guards::backupApiRevision() . ')';
+            }
             $rows[] = [
                 'name'    => $plugin,
                 'version' => $version,
                 'ok'      => $active && $isTested,
-                'tested'  => $isTested ? 'yes (' . implode(', ', $list) . ')' : 'no (tested: ' . implode(', ', $list) . ')',
+                'tested'  => $label,
             ];
         }
 

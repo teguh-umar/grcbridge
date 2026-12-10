@@ -148,4 +148,15 @@ check('0.3.1 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_uncovered_pct', ['sophosinfo' => '0.3.1'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.1'])['ok']);
 
+// ---- backupinfo with the Api: the revision is the guard, not the version list ----
+foreach (['backup_unprotected_pct', 'backup_coverage_push'] as $source) {
+    check("$source: Api revision 1 accepts an unlisted backupinfo",
+        Guards::sourceVersions($source, ['backupinfo' => '0.6.0-rc6'], 1)['ok']);
+    check("$source: without the Api an unlisted backupinfo is refused",
+        !Guards::sourceVersions($source, ['backupinfo' => '0.6.0-rc6'], 0)['ok']);
+}
+check('the backup Api revision does not open other sources',
+    !Guards::sourceVersions('risk_sync', ['riskregister' => '9.9.9'], 1)['ok']);
+check('grcmanager 2.108.0 is tested', Guards::grcmanagerVersion('2.108.0')['ok']);
+
 done();

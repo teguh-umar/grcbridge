@@ -1,5 +1,15 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc23 (2026-12-10)
+
+- **backupinfo with its public `Api` (revision 1 or higher) is accepted whatever its version.** The version list now
+  applies only to a backupinfo without the `Api` (0.5.x). Before, every new backupinfo release stopped both backup
+  sources with "not tested".
+- grcmanager `2.108.0` added to the tested versions (KRI, risk and backup-import code unchanged by git diff, apart
+  from search additions in `Risk.php`).
+- Note for backupinfo 0.6.0-rc6 (as told by its maintainer session): a Computer backed up only by one-time or manual
+  jobs, or with a per-Computer RPO of 0, counts as protected once it has a backup, however old. It is a rule change in
+  backupinfo, so `backup_unprotected_pct` can drop without any backup having improved.
 ## 0.1.0-rc22 (2026-12-10)
 
 - riskregister `2.3.2` added to the tested versions, for `sac_eol_pct` and `risk_sync`. The risk and category
