@@ -1,5 +1,17 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc24 (2026-12-14)
+
+- **Shared settings page ConfigTab r7**: a "Plugin version" box at the top of each plugin's section (installed
+  version, latest release, status, last check) and the same two columns in the "Versions" section. **New outgoing
+  request:** when an admin opens the settings page, GLPI reads the suite's public list of released versions on GitHub
+  (`teguh-umar/pgn-glpi-suite-versions`), at most every 12 hours, with a short timeout and GLPI's proxy settings.
+  Nothing about this GLPI is sent. It is on by default; "Check for new versions" in the General section turns it off.
+- sophosinfo `0.3.2-rc1` added to the tested versions, for the coverage and the ticket sources (`Api` unchanged from
+  0.3.1, by git diff). The final `0.3.2` is not listed.
+- grcmanager `2.110.0` added to the tested versions. From 2.108.0, by git diff: `RiskIndicator`, `RiskIndicatorValue`,
+  `KriRules`, `BackupCoverage`, `Services/Backup` and `RiskRegisterImport` are unchanged; `Risk.php` only gains form
+  data for a new feature; the new per-section rights cover another section (People). Run on staging with 2.110.0.
 ## 0.1.0-rc23 (2026-12-10)
 
 - **backupinfo with its public `Api` (revision 1 or higher) is accepted whatever its version.** The version list now

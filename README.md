@@ -119,6 +119,7 @@ Uninstall removes these tables, with the plugin's rights, automatic actions and 
 - Every form uses GLPI's CSRF token, and every page checks the plugin's rights and the user's entities.
 - Secrets such as API keys are stored with GLPI's secured configuration, sent once and never shown again.
 - Calls to outside services run only from automatic actions or an explicit button, with a timeout.
+- The shared settings page (ConfigTab r7) reads the suite's public list of released versions on GitHub, at most every 12 hours and only when an admin opens the page. Nothing about this GLPI is sent. Turn it off with "Check for new versions" in the General section on a server without Internet access.
 - Report a vulnerability privately as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
