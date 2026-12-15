@@ -160,12 +160,15 @@ check('the backup Api revision does not open other sources',
 check('grcmanager 2.108.0 is tested', Guards::grcmanagerVersion('2.108.0')['ok']);
 check('grcmanager 2.110.0 is tested, 2.109.0 is not', Guards::grcmanagerVersion('2.110.0')['ok'] && !Guards::grcmanagerVersion('2.109.0')['ok']);
 
+check('sophosinfo 0.3.2 final accepted for coverage and tickets',
+    Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2'])['ok']
+    && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2'])['ok']);
 check('sophosinfo 0.3.2-rc2 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2-rc2'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2-rc2'])['ok']);
 check('sophosinfo 0.3.2-rc1 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2-rc1'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2-rc1'])['ok']);
-check('sophosinfo 0.3.2 final is not listed', !Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2'])['ok']);
+check('sophosinfo 0.3.3 is not listed', !Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.3'])['ok']);
 
 done();

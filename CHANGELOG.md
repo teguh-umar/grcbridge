@@ -1,5 +1,10 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc26 (2026-12-15)
+
+- sophosinfo `0.3.2` (final) added to the tested versions, for the coverage and the ticket sources. Its code is the same
+  as 0.3.2-rc2 (only version and changelog differ). Without this, a VM with sophosinfo 0.3.2 skips all four Sophos
+  sources with "not tested". Install this grcbridge before or together with sophosinfo 0.3.2.
 ## 0.1.0-rc25 (2026-12-15)
 
 - **Shared suite revision r8**: ConfigTab, Menu and AssetTab are loaded through the new `lib/pgnsuite/load.php`, which
