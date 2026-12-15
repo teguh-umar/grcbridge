@@ -108,4 +108,62 @@ foreach ([
         str_contains(\GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct::notCurrent($answer, $now), 'not current'));
 }
 
+// rc27: CSV formula neutralisation (host, ip, job only) and the explicit $escape of fputcsv.
+use GlpiPlugin\Grcbridge\Aggregate\BackupCoveragePush as Push27;
+foreach (['=1+1', '+SUM(A1)', '-2', '@cmd', "\tx", "\rx"] as $bad) {
+    check('neutralise prefixes ' . json_encode($bad), Push27::neutralise($bad) === "'" . $bad);
+}
+foreach (['host-01.example.org', '192.0.2.1', 'daily', '', 'a=b', "it's"] as $good) {
+    check('neutralise leaves ' . json_encode($good), Push27::neutralise($good) === $good);
+}
+$csv27 = Push27::csv([
+    ['host' => '=HYPERLINK("x")', 'ip' => '192.0.2.5', 'job' => '+daily, "main"', 'last_success' => '2026-12-15 02:00:00',
+     'last_attempt' => '2026-12-15 02:00:00', 'result' => 'success'],
+    ['host' => 'pc\\"b', 'ip' => '', 'job' => 'j', 'last_success' => '2026-12-14 02:00:00',
+     'last_attempt' => '2026-12-14 02:00:00', 'result' => 'failed'],
+]);
+$h27 = fopen('php://temp', 'r+');
+fwrite($h27, $csv27);
+rewind($h27);
+$head27 = fgetcsv($h27, null, ',', '"', '');
+$r1 = fgetcsv($h27, null, ',', '"', '');
+$r2 = fgetcsv($h27, null, ',', '"', '');
+check('csv header kept', $head27 === Push27::COLUMNS);
+check('csv formula host is neutralised', $r1[0] === "'=HYPERLINK(\"x\")");
+check('csv job with comma and quotes round-trips, neutralised', $r1[2] === "'+daily, \"main\"");
+check('csv dates are not touched', $r1[3] === '2026-12-15 02:00:00' && $r1[5] === 'success');
+check('csv backslash before a quote round-trips (escape empty)', $r2[0] === 'pc\\"b');
+
+// rc28: backup_report_file, the daily report as a file in the evidence sub-folder.
+require_once GRCBRIDGE_ROOT . '/src/Aggregate/BackupReportFile.php';
+require_once GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/Cron.php';
+use GlpiPlugin\Grcbridge\Aggregate\BackupReportFile as Report28;
+use GlpiPlugin\Grcbridge\Guards as Guards28;
+$t28 = mktime(2, 30, 0, 12, 15, 2026);
+check('report file name carries the date', Report28::fileName($t28) === 'backupinfo-20261215.csv');
+check('report sub-folder name', Report28::SUBFOLDER === 'backup-report');
+$dir28 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'grcb-report-' . getmypid();
+@mkdir($dir28, 0770, true);
+$w = Report28::write($dir28, $csv27, $t28);
+check('report written', $w['ok'] && $w['file'] === 'backupinfo-20261215.csv'
+    && file_get_contents($dir28 . DIRECTORY_SEPARATOR . 'backupinfo-20261215.csv') === $csv27);
+$w = Report28::write($dir28, "host,ip\nx,y\n", $t28);
+check('same day replaces the file', $w['ok'] && file_get_contents($dir28 . DIRECTORY_SEPARATOR . 'backupinfo-20261215.csv') === "host,ip\nx,y\n");
+$w = Report28::write($dir28, $csv27, $t28 + 86400);
+check('next day adds a file, never deletes', $w['ok'] && count(glob($dir28 . DIRECTORY_SEPARATOR . 'backupinfo-*.csv')) === 2);
+check('no temporary file is left (hidden files included)', array_values(array_diff(scandir($dir28), ['.', '..', 'backupinfo-20261215.csv', 'backupinfo-20261216.csv'])) === []);
+$bad = Report28::write($dir28 . DIRECTORY_SEPARATOR . 'missing', $csv27, $t28);
+check('a missing folder is refused', !$bad['ok'] && $bad['error'] !== '');
+foreach (glob($dir28 . DIRECTORY_SEPARATOR . '*') ?: [] as $f) {
+    @unlink($f);
+}
+@rmdir($dir28);
+check('report source needs no KRI', in_array('backup_report_file', Guards28::NO_KRI_SOURCES, true));
+check('report source is in the daily task', in_array('backup_report_file', \GlpiPlugin\Grcbridge\Cron::DAILY_SOURCES, true));
+check('report source needs the backupinfo Api (revision 1)',
+    Guards28::sourceVersions('backup_report_file', ['backupinfo' => '0.6.0'], 1)['ok']
+    && !Guards28::sourceVersions('backup_report_file', ['backupinfo' => '0.5.2'], 0)['ok']
+    && !Guards28::sourceVersions('backup_report_file', [], 0)['ok']);
+
 done();

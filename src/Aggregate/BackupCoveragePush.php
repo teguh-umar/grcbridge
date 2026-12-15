@@ -92,6 +92,17 @@ final class BackupCoveragePush
     }
 
     /**
+     * CSV formula neutralisation (OWASP): a text cell that starts with = + - @ TAB or CR gets a leading
+     * apostrophe, so a spreadsheet never reads it as a formula. Only the three text cells that come from
+     * the backup tool (host, ip, job) go through it; dates and the result are written by this class.
+     * grcmanager's reader keeps the apostrophe as part of the text (it does not strip it).
+     */
+    public static function neutralise(string $value): string
+    {
+        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'" . $value : $value;
+    }
+
+    /**
      * Serialise rows as CSV with header line. UTF-8, LF, proper quoting via fputcsv.
      *
      * @param list<array{
@@ -106,16 +117,17 @@ final class BackupCoveragePush
         if ($handle === false) {
             return '';
         }
-        fputcsv($handle, self::COLUMNS);
+        // $escape = '' is the PHP 9 default and what grcmanager's reader (fgetcsv, escape '') expects.
+        fputcsv($handle, self::COLUMNS, ',', '"', '');
         foreach ($rows as $row) {
             fputcsv($handle, [
-                $row['host'],
-                $row['ip'],
-                $row['job'],
+                self::neutralise($row['host']),
+                self::neutralise($row['ip']),
+                self::neutralise($row['job']),
                 $row['last_success'],
                 $row['last_attempt'],
                 $row['result'],
-            ]);
+            ], ',', '"', '');
         }
         rewind($handle);
         $csv = stream_get_contents($handle);

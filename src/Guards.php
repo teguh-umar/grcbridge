@@ -25,12 +25,16 @@ final class Guards
      */
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
-    /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
-    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1'];
+    /**
+     * sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG).
+     * These lists now matter only for a sophosinfo whose Api is missing or has another VERSION: with
+     * Api::VERSION 1 and REVISION >= 1 (coverage) or >= 2 (tickets) the revision is the guard (sourceVersions()).
+     */
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
-    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1'];
+    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
     /** Sources that write to no KRI: the guard asks for none, and the settings page offers none. */
-    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push'];
+    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -51,11 +55,20 @@ final class Guards
      *
      * @param array<string,string> $versions plugin key => installed version
      */
-    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0): array
+    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0, int $sophosApiRevision = 0): array
     {
+        // sophosinfo's public Api is the same kind of contract (VERSION 1, REVISION only goes up): the
+        // coverage sources need revision 1, the ticket source revision 2 (ticketSummary()).
+        if (in_array($source, ['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'], true) && $sophosApiRevision >= 1) {
+            return ['ok' => true, 'reason' => ''];
+        }
+        if ($source === 'sophos_open_tickets' && $sophosApiRevision >= 2) {
+            return ['ok' => true, 'reason' => ''];
+        }
+
         // backupinfo's public Api is a contract (REVISION only goes up, keys are only added), so a
         // new backupinfo release needs no grcbridge release.
-        if ($backupApiRevision >= 1 && in_array($source, ['backup_unprotected_pct', 'backup_coverage_push'], true)) {
+        if ($backupApiRevision >= 1 && in_array($source, ['backup_unprotected_pct', 'backup_coverage_push', 'backup_report_file'], true)) {
             return ['ok' => true, 'reason' => ''];
         }
 
@@ -65,7 +78,10 @@ final class Guards
             'risk_sync'       => ['riskregister' => self::TESTED_RISKREGISTER],
             'backup_unprotected_pct' => ['backupinfo' => self::TESTED_BACKUPINFO],
             'backup_coverage_push' => ['backupinfo' => self::TESTED_BACKUPINFO],
-            'drill_overdue_actions'  => ['drillreport' => self::TESTED_DRILLREPORT],
+            // The report file needs the Api (the 0.5.x classes have no file-ready rows), so a backupinfo
+            // without it never passes; with Api::REVISION >= 1 it is accepted above.
+            'backup_report_file' => ['backupinfo' => []],
+            'drill_overdue_actions' => ['drillreport' => self::TESTED_DRILLREPORT],
             'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
             'sophos_open_tickets' => ['sophosinfo' => self::TESTED_SOPHOSINFO_TICKETS],
             default           => null,
@@ -123,6 +139,22 @@ final class Guards
             : 0;
     }
 
+    /**
+     * Api::REVISION of sophosinfo, 0 when there is no Api, the plugin is not loaded, or its Api::VERSION is
+     * not 1 (VERSION changes only on a breaking change: then the version list decides again).
+     */
+    public static function sophosApiRevision(): int
+    {
+        if (!class_exists('\\GlpiPlugin\\Sophosinfo\\Api')
+            || !defined('\\GlpiPlugin\\Sophosinfo\\Api::VERSION')
+            || !defined('\\GlpiPlugin\\Sophosinfo\\Api::REVISION')
+            || (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::VERSION') !== 1) {
+            return 0;
+        }
+
+        return (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::REVISION');
+    }
+
     /** GR-3: source-plugin classes exist for the given source. */
     public static function sourceClasses(string $source): array
     {
@@ -159,8 +191,29 @@ final class Guards
 
             case 'backup_unprotected_pct':
             case 'backup_coverage_push':
+            case 'backup_report_file':
                 if (!Plugin::isPluginActive('backupinfo')) {
                     return ['ok' => false, 'reason' => 'backupinfo plugin not active'];
+                }
+                if ($source === 'backup_report_file') {
+                    if (!self::backupApiAvailable()) {
+                        return ['ok' => false, 'reason' => 'backupinfo Api missing (the report file needs backupinfo 0.6.0 or later)'];
+                    }
+                    if (!method_exists('\\GlpiPlugin\\Backupinfo\\Api', 'backupObjects')) {
+                        return ['ok' => false, 'reason' => 'backupinfo Api::backupObjects() missing'];
+                    }
+                    foreach (['\\GlpiPlugin\\Grcmanager\\Config\\EvidenceSourceSettings' => ['directory', 'relativeDir', 'base'],
+                        '\\GlpiPlugin\\Grcmanager\\Services\\Evidence\\EvidenceSourceFolder' => ['ensure']] as $cls => $methods) {
+                        if (!class_exists($cls)) {
+                            return ['ok' => false, 'reason' => 'grcmanager evidence folder missing (needs grcmanager 2.109.0 or later)'];
+                        }
+                        foreach ($methods as $method) {
+                            if (!method_exists($cls, $method)) {
+                                return ['ok' => false, 'reason' => 'grcmanager evidence folder ' . $method . '() missing'];
+                            }
+                        }
+                    }
+                    break;
                 }
                 if (!self::backupApiAvailable()) {
                     foreach (['Policy', 'Rpo', 'Sync\\DbObjectStore'] as $cls) {
@@ -299,7 +352,7 @@ final class Guards
             return $g;
         }
 
-        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision());
+        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision());
         if (!$g['ok']) {
             return $g;
         }

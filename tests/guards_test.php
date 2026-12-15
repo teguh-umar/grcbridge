@@ -143,7 +143,7 @@ $d = Guards::decide([
 check('decide unmapped KRI fails', !$d['ok']);
 
 // ---- sources without a KRI ----
-check('push and risk_sync need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push']);
+check('push, risk_sync and the report file need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file']);
 check('0.3.1 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_uncovered_pct', ['sophosinfo' => '0.3.1'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.1'])['ok']);
@@ -160,9 +160,33 @@ check('the backup Api revision does not open other sources',
 check('grcmanager 2.108.0 is tested', Guards::grcmanagerVersion('2.108.0')['ok']);
 check('grcmanager 2.110.0 is tested, 2.109.0 is not', Guards::grcmanagerVersion('2.110.0')['ok'] && !Guards::grcmanagerVersion('2.109.0')['ok']);
 
+check('sophosinfo 0.3.2 final accepted for coverage and tickets',
+    Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2'])['ok']
+    && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2'])['ok']);
+check('sophosinfo 0.3.2-rc2 accepted for coverage and tickets',
+    Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2-rc2'])['ok']
+    && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2-rc2'])['ok']);
 check('sophosinfo 0.3.2-rc1 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2-rc1'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.2-rc1'])['ok']);
-check('sophosinfo 0.3.2 final is not listed', !Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2'])['ok']);
+check('sophosinfo 0.3.3 is not listed', !Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.3'])['ok']);
+
+// rc27: sophosinfo with its public Api (VERSION 1) is accepted by Api::REVISION, not by version.
+foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'] as $src) {
+    check("sophosinfo Api revision 1 accepts $src whatever the version",
+        Guards::sourceVersions($src, ['sophosinfo' => '9.9.9'], 0, 1)['ok']
+        && Guards::sourceVersions($src, [], 0, 3)['ok']);
+    check("sophosinfo Api revision 0 falls back to the version list for $src",
+        !Guards::sourceVersions($src, ['sophosinfo' => '9.9.9'], 0, 0)['ok']
+        && Guards::sourceVersions($src, ['sophosinfo' => '0.3.2'], 0, 0)['ok']);
+}
+check('sophos_open_tickets needs Api revision 2 (revision 1 is not enough)',
+    !Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '9.9.9'], 0, 1)['ok']
+    && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '9.9.9'], 0, 2)['ok']
+    && Guards::sourceVersions('sophos_open_tickets', [], 0, 3)['ok']);
+check('the sophos revision gate does not open other sources',
+    !Guards::sourceVersions('sac_eol_pct', ['sac' => '9.9.9'], 0, 3)['ok']
+    && !Guards::sourceVersions('drill_overdue_actions', [], 0, 3)['ok']);
+check('sophos Api not available offline', Guards::sophosApiRevision() === 0);
 
 done();

@@ -1,5 +1,51 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc28 (2026-12-15)
+
+- **New source `backup_report_file`: the daily backup report as a file in grcmanager's evidence folder** (option A).
+  The daily task writes `backupinfo-YYYYMMDD.csv` (host, ip, job, last_success, last_attempt, result; the same
+  formula-safe CSV as the backup push, all Backup jobs of all entities) into the sub-folder `backup-report` of the
+  evidence folder an administrator set in grcmanager (Setup > Plugins > GRC Manager > Connectors > Evidence: watched
+  sources; needs grcmanager 2.109.0 or later, #1449). In the evidence validities tab, choose that sub-folder as the
+  watched source of the backup report evidence. grcmanager then proposes a renewal from the file date; nothing
+  changes without a click there.
+  - Mapping seeded **inactive**; no KRI; it runs without a user session, so the daily task runs it (and "Run now").
+  - Written only from current data (sync ok, active connection, not older than 48 h) and only with at least one row;
+    otherwise skipped with the reason, so a stale report never gets a fresh date. Needs backupinfo with its `Api`.
+  - One file per day (same day replaces it, via a hidden temporary file renamed when complete); this plugin never
+    deletes a file. The folder is created by grcmanager's own rules (no `..`, no link out of the evidence folder);
+    if the evidence folder is not set, the source is skipped with that reason.
+  - It shows the date of the last report, not a proof that restores work.
+## 0.1.0-rc27 (2026-12-15)
+
+- **sophosinfo is accepted by its public `Api`, not by version** (like backupinfo since rc23). With `Api::VERSION` 1,
+  the three coverage sources need `Api::REVISION` 1 or higher and the ticket source 2 or higher. A new sophosinfo
+  release with the same Api no longer needs a grcbridge release (0.3.1, 0.3.2 and 0.3.3 each did). The version lists
+  now apply only to a sophosinfo without that Api, or with another `Api::VERSION`. The sync and 48 h rules are
+  unchanged. The settings page shows "yes (Api revision N)" for sophosinfo. sophosinfo must raise `REVISION` for any
+  change of a returned field.
+- **CSV formula neutralisation in the backup push file** (finding of the suite's security check): a host, address or
+  job cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. grcmanager's
+  importer keeps that apostrophe as part of the text (it does not strip it); real host names do not start with these
+  characters, so a match is not affected, only such a job label would show the apostrophe. Dates and the result are
+  not touched. `fputcsv` now passes its `$escape` argument explicitly (empty, as grcmanager reads the file), which
+  removes the PHP deprecation notice.
+- **Shared suite revision r9** (ConfigTab and the settings front file; Menu, AssetTab and the loader are unchanged): the
+  version-manifest read is checked against GLPI's URL allowlist, the shared settings page requires a logged-in user, and
+  the sub-navigation shows no versions.
+
+## 0.1.0-rc26 (2026-12-15)
+
+- sophosinfo `0.3.2` (final) added to the tested versions, for the coverage and the ticket sources. Its code is the same
+  as 0.3.2-rc2 (only version and changelog differ). Without this, a VM with sophosinfo 0.3.2 skips all four Sophos
+  sources with "not tested". Install this grcbridge before or together with sophosinfo 0.3.2.
+## 0.1.0-rc25 (2026-12-15)
+
+- **Shared suite revision r8**: ConfigTab, Menu and AssetTab are loaded through the new `lib/pgnsuite/load.php`, which
+  picks the newest active copy among the suite plugins instead of whichever plugin GLPI loads first. If anything goes
+  wrong, grcbridge's own copy is used, as before. No change to settings, mappings or data.
+- sophosinfo `0.3.2-rc2` added to the tested versions, for the coverage and the ticket sources (`Api` unchanged, run
+  on staging by the sophosinfo session). The final `0.3.2` is not listed.
 ## 0.1.0-rc24 (2026-12-14)
 
 - **Shared settings page ConfigTab r7**: a "Plugin version" box at the top of each plugin's section (installed
