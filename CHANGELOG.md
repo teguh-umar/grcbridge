@@ -1,5 +1,21 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc28 (2026-12-15)
+
+- **New source `backup_report_file`: the daily backup report as a file in grcmanager's evidence folder** (option A).
+  The daily task writes `backupinfo-YYYYMMDD.csv` (host, ip, job, last_success, last_attempt, result; the same
+  formula-safe CSV as the backup push, all Backup jobs of all entities) into the sub-folder `backup-report` of the
+  evidence folder an administrator set in grcmanager (Setup > Plugins > GRC Manager > Connectors > Evidence: watched
+  sources; needs grcmanager 2.109.0 or later, #1449). In the evidence validities tab, choose that sub-folder as the
+  watched source of the backup report evidence. grcmanager then proposes a renewal from the file date; nothing
+  changes without a click there.
+  - Mapping seeded **inactive**; no KRI; it runs without a user session, so the daily task runs it (and "Run now").
+  - Written only from current data (sync ok, active connection, not older than 48 h) and only with at least one row;
+    otherwise skipped with the reason, so a stale report never gets a fresh date. Needs backupinfo with its `Api`.
+  - One file per day (same day replaces it, via a hidden temporary file renamed when complete); this plugin never
+    deletes a file. The folder is created by grcmanager's own rules (no `..`, no link out of the evidence folder);
+    if the evidence folder is not set, the source is skipped with that reason.
+  - It shows the date of the last report, not a proof that restores work.
 ## 0.1.0-rc27 (2026-12-15)
 
 - **sophosinfo is accepted by its public `Api`, not by version** (like backupinfo since rc23). With `Api::VERSION` 1,

@@ -85,9 +85,11 @@ final class ConfigSection
 
             echo '<div class="col-md-3">';
             if (in_array($source, Guards::NO_KRI_SOURCES, true)) {
-                $target = $source === 'risk_sync'
-                    ? __('grcmanager risks (created and kept in step)', 'grcbridge')
-                    : __('grcmanager Backup coverage (Run now only)', 'grcbridge');
+                $target = match ($source) {
+                    'risk_sync'          => __('grcmanager risks (created and kept in step)', 'grcbridge'),
+                    'backup_report_file' => __('Daily backup report file in the grcmanager evidence folder, sub-folder backup-report', 'grcbridge'),
+                    default              => __('grcmanager Backup coverage (Run now only)', 'grcbridge'),
+                };
                 echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
                 echo '<input type="text" class="form-control" value="' . htmlescape($target) . '" readonly>';
                 echo '</div>';

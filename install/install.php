@@ -102,6 +102,14 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // 0.1.0-rc28: backup_report_file writes the daily backup report into grcmanager's evidence folder
+    // (no KRI). Idempotent: seed only when missing.
+    if (countElementsInTable($table, ['source' => 'backup_report_file']) === 0) {
+        $DB->insert($table, [
+            'source' => 'backup_report_file', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
     foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {

@@ -10,6 +10,7 @@
 namespace GlpiPlugin\Grcbridge;
 
 use GlpiPlugin\Grcbridge\Aggregate\BackupCoveragePush;
+use GlpiPlugin\Grcbridge\Aggregate\BackupReportFile;
 use GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct;
 use GlpiPlugin\Grcbridge\Aggregate\DrillOverdueActions;
 use GlpiPlugin\Grcbridge\Aggregate\NvdCriticalOs;
@@ -31,7 +32,7 @@ final class Cron extends \CommonGLPI
     public const DAILY_SOURCES = [
         'sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions',
         'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets',
-        'risk_sync',
+        'risk_sync', 'backup_report_file',
     ];
 
     public static function getTypeName($nb = 0)
@@ -42,7 +43,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager, and write the daily backup report file', 'grcbridge')],
             default   => [],
         };
     }
@@ -136,6 +137,8 @@ final class Cron extends \CommonGLPI
                 $res = self::runDrillOverdue($mapping, $mappingId);
             } elseif ($source === 'backup_coverage_push') {
                 $res = self::runBackupCoveragePush($mapping, $mappingId);
+            } elseif ($source === 'backup_report_file') {
+                $res = self::runBackupReportFile();
             } elseif (in_array($source, SophosKri::METRICS, true)) {
                 $res = self::runSophos($source, $mapping);
             } elseif ($source === 'sophos_open_tickets') {
@@ -358,6 +361,62 @@ final class Cron extends \CommonGLPI
         self::markMapping($mappingId, 'ok', (float) $imported, $message);
 
         return ['ok' => true, 'status' => 'ok', 'value' => (float) $imported, 'message' => $message];
+    }
+
+    /**
+     * backup_report_file: today's backup report as a CSV in the "backup-report" sub-folder of grcmanager's
+     * evidence folder. Needs no user session (the daily task runs it). Written only from current data
+     * (same freshness rule as the KRI and the push) and only when there is at least one row. Nothing is
+     * ever deleted. The folder is the one grcmanager's administrator set; it is created if missing, by
+     * grcmanager's own rules (no "..", no link out of the base).
+     *
+     * @return array{ok: bool, status: string, value: float|null, message: string}
+     */
+    private static function runBackupReportFile(): array
+    {
+        $skip = static fn (string $why): array => ['ok' => false, 'status' => 'skipped', 'value' => null, 'message' => $why];
+
+        $base = \GlpiPlugin\Grcmanager\Config\EvidenceSourceSettings::directory();
+        if ($base === null) {
+            return $skip('grcmanager evidence folder is not set (Setup > Plugins > GRC Manager > Connectors); nothing written');
+        }
+        $answer = \GlpiPlugin\Backupinfo\Api::backupObjects(null);
+        if (empty($answer['ok'])) {
+            return ['ok' => false, 'status' => 'error', 'value' => null,
+                'message' => 'backupinfo Api: ' . (string) ($answer['error'] ?? 'no answer')];
+        }
+        $stale = BackupUnprotectedPct::notCurrent($answer, time());
+        if ($stale !== '') {
+            return $skip($stale . '; nothing written');
+        }
+        $rows = BackupCoveragePush::rowsFromApi((array) $answer['rows']);
+        if ($rows === []) {
+            return $skip('no backup object to report; nothing written');
+        }
+        $relative = \GlpiPlugin\Grcmanager\Config\EvidenceSourceSettings::relativeDir() . '/' . BackupReportFile::SUBFOLDER;
+        $dir = \GlpiPlugin\Grcmanager\Services\Evidence\EvidenceSourceFolder::ensure(
+            \GlpiPlugin\Grcmanager\Config\EvidenceSourceSettings::base(),
+            $relative
+        );
+        if ($dir === null) {
+            return ['ok' => false, 'status' => 'error', 'value' => null,
+                'message' => 'cannot create or reach the evidence sub-folder ' . $relative];
+        }
+        // Defence in depth: the folder must really lie under GLPI_VAR_DIR and must not be a link.
+        $realBase = realpath(\GlpiPlugin\Grcmanager\Config\EvidenceSourceSettings::base());
+        $realDir = realpath($dir);
+        if ($realBase === false || $realDir === false || is_link($dir)
+            || !str_starts_with($realDir . DIRECTORY_SEPARATOR, rtrim($realBase, '/\\') . DIRECTORY_SEPARATOR)) {
+            return ['ok' => false, 'status' => 'error', 'value' => null,
+                'message' => 'the evidence sub-folder is not inside the GLPI files folder, or is a link; nothing written'];
+        }
+        $written = BackupReportFile::write($realDir, BackupCoveragePush::csv($rows), time());
+        if (!$written['ok']) {
+            return ['ok' => false, 'status' => 'error', 'value' => null, 'message' => $written['error']];
+        }
+
+        return ['ok' => true, 'status' => 'ok', 'value' => (float) count($rows),
+            'message' => sprintf('wrote %d rows to %s/%s', count($rows), $relative, $written['file'])];
     }
 
     /**
