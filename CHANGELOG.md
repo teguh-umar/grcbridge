@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc25 (2026-12-15)
+
+- **Shared suite revision r8**: ConfigTab, Menu and AssetTab are loaded through the new `lib/pgnsuite/load.php`, which
+  picks the newest active copy among the suite plugins instead of whichever plugin GLPI loads first. If anything goes
+  wrong, grcbridge's own copy is used, as before. No change to settings, mappings or data.
+- sophosinfo `0.3.2-rc2` added to the tested versions, for the coverage and the ticket sources (`Api` unchanged, run
+  on staging by the sophosinfo session). The final `0.3.2` is not listed.
 ## 0.1.0-rc24 (2026-12-14)
 
 - **Shared settings page ConfigTab r7**: a "Plugin version" box at the top of each plugin's section (installed

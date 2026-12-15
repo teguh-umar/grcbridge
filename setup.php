@@ -8,7 +8,7 @@
  * @license GPL-3.0-or-later
  */
 
-define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc24');
+define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc25');
 define('PLUGIN_GRCBRIDGE_MIN_GLPI', '11.0.9');
 define('PLUGIN_GRCBRIDGE_MAX_GLPI', '11.99.99');
 
@@ -52,9 +52,9 @@ function plugin_init_grcbridge(): void
 
     // Shared suite config tab in Setup (hub §5 contract).
     // An older revision loaded by another plugin may lack these members; never fatal.
-    if (!class_exists(\GlpiPlugin\Pgnsuite\ConfigTab::class, false)) {
-        require_once __DIR__ . '/lib/pgnsuite/ConfigTab.php';
-    }
+    // r8: the loader picks the newest active copy of the class, not the first one loaded.
+    require_once __DIR__ . '/lib/pgnsuite/load.php';
+    \GlpiPlugin\Pgnsuite\load('ConfigTab', __DIR__);
     if (method_exists(\GlpiPlugin\Pgnsuite\ConfigTab::class, 'register')
         && defined(\GlpiPlugin\Pgnsuite\ConfigTab::class . '::HOOK')) {
         \GlpiPlugin\Pgnsuite\ConfigTab::register();
