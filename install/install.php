@@ -110,6 +110,14 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // 0.1.0-rc29: code_repository fills grcmanager's empty "Code repository" from githubrepos (no KRI).
+    // Idempotent: seed only when missing, inactive until an admin turns it on.
+    if (countElementsInTable($table, ['source' => 'code_repository']) === 0) {
+        $DB->insert($table, [
+            'source' => 'code_repository', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
     foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {

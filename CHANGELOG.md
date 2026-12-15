@@ -1,5 +1,24 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc29 (2026-12-15)
+
+- **New source `code_repository`: grcmanager's secure development "Code repository" filled from githubrepos**
+  (owner request and decisions, 2026-12-15; design: suite `docs/grcbridge-code-repository-design.md`). For every
+  Appliance with a repository link in githubrepos (its own `RepoMap::links()`: rejected pairs and "no source"
+  decisions are not links), the daily task and "Run now" write the address into the Appliance's secure development
+  sheet, through grcmanager's own `ApplicationSecurity::saveFor()` (never a grcmanager table).
+  - Written **without `http(s)://`**, as `git@<host>:<owner>/<repo>.git`: a URL in a form field trips the
+    production WAF when someone later saves the sheet. grcmanager accepts that form, and its code security view
+    reads it as GitHub owner/repo. grcmanager shows it as text, not as a link.
+  - **Only an empty address is filled**; a set one is never overwritten. If it names another repository, the
+    Appliance is listed as "differs" on this page for a person to decide.
+  - **Several repositories:** the first linked one (lowest link id), or the one an administrator chooses on this
+    page (the choice is posted as ids, never as an address; stored in the `plugin:grcbridge` configuration).
+  - **No sheet yet:** one is created with only the address; every other field keeps grcmanager's default.
+  - The rest of an existing sheet is passed back unchanged (`saveFor()` sanitizes the whole form).
+  - Mapping seeded **inactive**; no KRI. Guard: githubrepos 0.2.0 (`TESTED_GITHUBREPOS`), and
+    `ApplicationSecurity::getForAppliance()`, `saveFor()` and `getTable()` must exist. Appliances in the trash are
+    ignored.
 ## 0.1.0-rc28 (2026-12-15)
 
 - **New source `backup_report_file`: the daily backup report as a file in grcmanager's evidence folder** (option A).

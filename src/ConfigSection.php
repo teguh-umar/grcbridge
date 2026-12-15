@@ -88,6 +88,7 @@ final class ConfigSection
                 $target = match ($source) {
                     'risk_sync'          => __('grcmanager risks (created and kept in step)', 'grcbridge'),
                     'backup_report_file' => __('Daily backup report file in the grcmanager evidence folder, sub-folder backup-report', 'grcbridge'),
+                    'code_repository'    => __('grcmanager Secure development: empty Code repository, from githubrepos', 'grcbridge'),
                     default              => __('grcmanager Backup coverage (Run now only)', 'grcbridge'),
                 };
                 echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
@@ -147,10 +148,73 @@ final class ConfigSection
                 . htmlescape((string) ($m['last_message'] ?? '—')) . '</div>';
             echo '</div>';
 
-            echo '</form></div></div>';
+            echo '</form>';
+            if ($source === 'code_repository') {
+                self::renderCodeRepository();
+            }
+            echo '</div></div>';
         }
 
         echo '</div></div>';
+    }
+
+    /**
+     * code_repository (rc29): the Appliances a person must look at. "Several repositories" get a select
+     * (the choice is posted as the repository's id, never as an address: WAF rule, hub §0 rule 11);
+     * "differs" and "no usable address" are listed. Filled and already-set rows are not shown.
+     */
+    private static function renderCodeRepository(): void
+    {
+        if (!Guards::sourceClasses('code_repository')['ok'] || !Plugin::isPluginActive('grcmanager')) {
+            return;
+        }
+        try {
+            $current = CodeRepository::currentPlan();
+        } catch (\Throwable $e) {
+            echo '<p class="text-danger small mt-2">' . htmlescape('code_repository: ' . $e->getMessage()) . '</p>';
+            return;
+        }
+        $rows = array_filter(
+            $current['plan'],
+            static fn (array $r): bool => count($r['candidates']) > 1
+                || in_array($r['action'], [Aggregate\CodeRepositoryPlan::DIFFERS, Aggregate\CodeRepositoryPlan::SKIP], true)
+        );
+        if ($rows === []) {
+            return;
+        }
+        $canUpdate = Session::haveRight(self::RIGHT, UPDATE);
+        $choices = CodeRepository::choices();
+        echo '<h6 class="mt-3">' . __('Appliances to check', 'grcbridge') . '</h6>';
+        echo '<table class="table table-sm"><thead><tr><th>' . __('Appliance', 'grcbridge') . '</th><th>'
+            . __('Repository to use', 'grcbridge') . '</th><th>' . __('State', 'grcbridge') . '</th></tr></thead><tbody>';
+        foreach ($rows as $appliance => $r) {
+            echo '<tr><td>' . htmlescape($current['names'][$appliance] ?? ('#' . $appliance)) . '</td><td>';
+            if (count($r['candidates']) > 1 && $canUpdate) {
+                echo '<form method="post" class="d-flex gap-2" action="' . htmlescape(Plugin::getWebDir('grcbridge') . '/front/coderepo.php') . '">';
+                echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]);
+                echo Html::hidden('appliances_id', ['value' => (int) $appliance]);
+                echo '<select name="repos_id" class="form-select form-select-sm">';
+                echo '<option value="0">' . htmlescape(__('First linked repository', 'grcbridge')) . '</option>';
+                foreach ($r['candidates'] as $repoId) {
+                    $sel = ($choices[$appliance] ?? 0) === $repoId ? ' selected' : '';
+                    echo sprintf('<option value="%d"%s>%s</option>', $repoId, $sel,
+                        htmlescape((string) ($current['repos'][$repoId]['full_name'] ?? ('#' . $repoId))));
+                }
+                echo '</select><button type="submit" name="choose" value="1" class="btn btn-sm btn-secondary">'
+                    . __('Save', 'grcbridge') . '</button></form>';
+            } else {
+                echo htmlescape((string) ($current['repos'][$r['repos_id']]['full_name'] ?? ''));
+            }
+            echo '</td><td>';
+            $state = match ($r['action']) {
+                Aggregate\CodeRepositoryPlan::DIFFERS => sprintf(__('Differs: grcmanager has %s (left as is)', 'grcbridge'), $r['current']),
+                Aggregate\CodeRepositoryPlan::SKIP    => __('No usable address', 'grcbridge') . ': ' . $r['reason'],
+                Aggregate\CodeRepositoryPlan::ALREADY => __('Already set', 'grcbridge'),
+                default                               => sprintf(__('Will write %s', 'grcbridge'), $r['address']),
+            };
+            echo htmlescape($state) . '</td></tr>';
+        }
+        echo '</tbody></table>';
     }
 
     /* ------------------------------------------------------------------ */
@@ -171,6 +235,7 @@ final class ConfigSection
             'backupinfo'   => Guards::TESTED_BACKUPINFO,
             'drillreport'  => Guards::TESTED_DRILLREPORT,
             'sophosinfo'   => array_values(array_unique(array_merge(Guards::TESTED_SOPHOSINFO, Guards::TESTED_SOPHOSINFO_TICKETS))),
+            'githubrepos'  => Guards::TESTED_GITHUBREPOS,
         ];
         foreach ($tested as $plugin => $list) {
             $active  = Plugin::isPluginActive($plugin);

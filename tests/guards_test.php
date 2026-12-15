@@ -143,7 +143,13 @@ $d = Guards::decide([
 check('decide unmapped KRI fails', !$d['ok']);
 
 // ---- sources without a KRI ----
-check('push, risk_sync and the report file need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file']);
+check('push, risk_sync, the report file and code_repository need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository']);
+// rc29: code_repository is gated by the githubrepos version list (no Api contract there).
+check('code_repository: githubrepos 0.2.0 is tested', Guards::sourceVersions('code_repository', ['githubrepos' => '0.2.0'])['ok']);
+check('code_repository: githubrepos 0.1.9 is not tested', !Guards::sourceVersions('code_repository', ['githubrepos' => '0.1.9'])['ok']);
+check('code_repository: no githubrepos version is not tested', !Guards::sourceVersions('code_repository', [])['ok']);
+check('code_repository: no backupinfo or sophosinfo Api revision opens it', !Guards::sourceVersions('code_repository', ['githubrepos' => ''], 9, 9)['ok']);
+check('code_repository classes fail offline (githubrepos not active)', str_contains(Guards::sourceClasses('code_repository')['reason'], 'githubrepos plugin not active'));
 check('0.3.1 accepted for coverage and tickets',
     Guards::sourceVersions('sophos_uncovered_pct', ['sophosinfo' => '0.3.1'])['ok']
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '0.3.1'])['ok']);

@@ -32,7 +32,7 @@ final class Cron extends \CommonGLPI
     public const DAILY_SOURCES = [
         'sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions',
         'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets',
-        'risk_sync', 'backup_report_file',
+        'risk_sync', 'backup_report_file', 'code_repository',
     ];
 
     public static function getTypeName($nb = 0)
@@ -43,7 +43,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager, and write the daily backup report file', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager, write the daily backup report file, and fill empty code repository addresses', 'grcbridge')],
             default   => [],
         };
     }
@@ -115,6 +115,7 @@ final class Cron extends \CommonGLPI
                 'backupinfo'   => Guards::pluginVersion('backupinfo'),
                 'drillreport'  => Guards::pluginVersion('drillreport'),
                 'sophosinfo'   => Guards::pluginVersion('sophosinfo'),
+                'githubrepos'  => Guards::pluginVersion('githubrepos'),
             ],
             'kri'            => self::loadKriRow((int) ($mapping['kri_id'] ?? 0)),
             'nvd_has_os_data'  => $source === 'nvd_critical_os' ? self::nvdHasOsData() : true,
@@ -139,6 +140,8 @@ final class Cron extends \CommonGLPI
                 $res = self::runBackupCoveragePush($mapping, $mappingId);
             } elseif ($source === 'backup_report_file') {
                 $res = self::runBackupReportFile();
+            } elseif ($source === 'code_repository') {
+                $res = CodeRepository::run();
             } elseif (in_array($source, SophosKri::METRICS, true)) {
                 $res = self::runSophos($source, $mapping);
             } elseif ($source === 'sophos_open_tickets') {

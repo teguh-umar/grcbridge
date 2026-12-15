@@ -33,8 +33,10 @@ final class Guards
     public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
     public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
+    /** githubrepos: repository links (RepoMap::links()) and their web address, read for code_repository (rc29). */
+    public const TESTED_GITHUBREPOS  = ['0.2.0'];
     /** Sources that write to no KRI: the guard asks for none, and the settings page offers none. */
-    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file'];
+    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -82,6 +84,7 @@ final class Guards
             // without it never passes; with Api::REVISION >= 1 it is accepted above.
             'backup_report_file' => ['backupinfo' => []],
             'drill_overdue_actions' => ['drillreport' => self::TESTED_DRILLREPORT],
+            'code_repository' => ['githubrepos' => self::TESTED_GITHUBREPOS],
             'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
             'sophos_open_tickets' => ['sophosinfo' => self::TESTED_SOPHOSINFO_TICKETS],
             default           => null,
@@ -273,6 +276,23 @@ final class Guards
                 }
                 if (!class_exists('\\GlpiPlugin\\Drillreport\\Action')) {
                     return ['ok' => false, 'reason' => 'drillreport Action class missing'];
+                }
+                break;
+
+            case 'code_repository':
+                if (!Plugin::isPluginActive('githubrepos')) {
+                    return ['ok' => false, 'reason' => 'githubrepos plugin not active'];
+                }
+                if (!method_exists('\\GlpiPlugin\\Githubrepos\\RepoMap', 'links')) {
+                    return ['ok' => false, 'reason' => 'githubrepos RepoMap::links() missing'];
+                }
+                if (!class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
+                    return ['ok' => false, 'reason' => 'githubrepos Repo class missing'];
+                }
+                foreach (['getForAppliance', 'saveFor', 'getTable'] as $method) {
+                    if (!method_exists('\\GlpiPlugin\\Grcmanager\\ApplicationSecurity', $method)) {
+                        return ['ok' => false, 'reason' => 'grcmanager ApplicationSecurity::' . $method . '() missing'];
+                    }
                 }
                 break;
 
