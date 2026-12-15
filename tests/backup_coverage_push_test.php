@@ -108,4 +108,30 @@ foreach ([
         str_contains(\GlpiPlugin\Grcbridge\Aggregate\BackupUnprotectedPct::notCurrent($answer, $now), 'not current'));
 }
 
+// rc27: CSV formula neutralisation (host, ip, job only) and the explicit $escape of fputcsv.
+use GlpiPlugin\Grcbridge\Aggregate\BackupCoveragePush as Push27;
+foreach (['=1+1', '+SUM(A1)', '-2', '@cmd', "\tx", "\rx"] as $bad) {
+    check('neutralise prefixes ' . json_encode($bad), Push27::neutralise($bad) === "'" . $bad);
+}
+foreach (['host-01.example.org', '192.0.2.1', 'daily', '', 'a=b', "it's"] as $good) {
+    check('neutralise leaves ' . json_encode($good), Push27::neutralise($good) === $good);
+}
+$csv27 = Push27::csv([
+    ['host' => '=HYPERLINK("x")', 'ip' => '192.0.2.5', 'job' => '+daily, "main"', 'last_success' => '2026-12-15 02:00:00',
+     'last_attempt' => '2026-12-15 02:00:00', 'result' => 'success'],
+    ['host' => 'pc\\"b', 'ip' => '', 'job' => 'j', 'last_success' => '2026-12-14 02:00:00',
+     'last_attempt' => '2026-12-14 02:00:00', 'result' => 'failed'],
+]);
+$h27 = fopen('php://temp', 'r+');
+fwrite($h27, $csv27);
+rewind($h27);
+$head27 = fgetcsv($h27, null, ',', '"', '');
+$r1 = fgetcsv($h27, null, ',', '"', '');
+$r2 = fgetcsv($h27, null, ',', '"', '');
+check('csv header kept', $head27 === Push27::COLUMNS);
+check('csv formula host is neutralised', $r1[0] === "'=HYPERLINK(\"x\")");
+check('csv job with comma and quotes round-trips, neutralised', $r1[2] === "'+daily, \"main\"");
+check('csv dates are not touched', $r1[3] === '2026-12-15 02:00:00' && $r1[5] === 'success');
+check('csv backslash before a quote round-trips (escape empty)', $r2[0] === 'pc\\"b');
+
 done();

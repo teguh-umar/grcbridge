@@ -25,7 +25,11 @@ final class Guards
      */
     public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
-    /** sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG). */
+    /**
+     * sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG).
+     * These lists now matter only for a sophosinfo whose Api is missing or has another VERSION: with
+     * Api::VERSION 1 and REVISION >= 1 (coverage) or >= 2 (tickets) the revision is the guard (sourceVersions()).
+     */
     public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
     public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
@@ -51,8 +55,17 @@ final class Guards
      *
      * @param array<string,string> $versions plugin key => installed version
      */
-    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0): array
+    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0, int $sophosApiRevision = 0): array
     {
+        // sophosinfo's public Api is the same kind of contract (VERSION 1, REVISION only goes up): the
+        // coverage sources need revision 1, the ticket source revision 2 (ticketSummary()).
+        if (in_array($source, ['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'], true) && $sophosApiRevision >= 1) {
+            return ['ok' => true, 'reason' => ''];
+        }
+        if ($source === 'sophos_open_tickets' && $sophosApiRevision >= 2) {
+            return ['ok' => true, 'reason' => ''];
+        }
+
         // backupinfo's public Api is a contract (REVISION only goes up, keys are only added), so a
         // new backupinfo release needs no grcbridge release.
         if ($backupApiRevision >= 1 && in_array($source, ['backup_unprotected_pct', 'backup_coverage_push'], true)) {
@@ -121,6 +134,22 @@ final class Guards
         return class_exists('\\GlpiPlugin\\Backupinfo\\Api') && defined('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
             ? (int) constant('\\GlpiPlugin\\Backupinfo\\Api::REVISION')
             : 0;
+    }
+
+    /**
+     * Api::REVISION of sophosinfo, 0 when there is no Api, the plugin is not loaded, or its Api::VERSION is
+     * not 1 (VERSION changes only on a breaking change: then the version list decides again).
+     */
+    public static function sophosApiRevision(): int
+    {
+        if (!class_exists('\\GlpiPlugin\\Sophosinfo\\Api')
+            || !defined('\\GlpiPlugin\\Sophosinfo\\Api::VERSION')
+            || !defined('\\GlpiPlugin\\Sophosinfo\\Api::REVISION')
+            || (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::VERSION') !== 1) {
+            return 0;
+        }
+
+        return (int) constant('\\GlpiPlugin\\Sophosinfo\\Api::REVISION');
     }
 
     /** GR-3: source-plugin classes exist for the given source. */
@@ -299,7 +328,7 @@ final class Guards
             return $g;
         }
 
-        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision());
+        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision());
         if (!$g['ok']) {
             return $g;
         }

@@ -1,5 +1,23 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc27 (2026-12-15)
+
+- **sophosinfo is accepted by its public `Api`, not by version** (like backupinfo since rc23). With `Api::VERSION` 1,
+  the three coverage sources need `Api::REVISION` 1 or higher and the ticket source 2 or higher. A new sophosinfo
+  release with the same Api no longer needs a grcbridge release (0.3.1, 0.3.2 and 0.3.3 each did). The version lists
+  now apply only to a sophosinfo without that Api, or with another `Api::VERSION`. The sync and 48 h rules are
+  unchanged. The settings page shows "yes (Api revision N)" for sophosinfo. sophosinfo must raise `REVISION` for any
+  change of a returned field.
+- **CSV formula neutralisation in the backup push file** (finding of the suite's security check): a host, address or
+  job cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. grcmanager's
+  importer keeps that apostrophe as part of the text (it does not strip it); real host names do not start with these
+  characters, so a match is not affected, only such a job label would show the apostrophe. Dates and the result are
+  not touched. `fputcsv` now passes its `$escape` argument explicitly (empty, as grcmanager reads the file), which
+  removes the PHP deprecation notice.
+- **Shared suite revision r9** (ConfigTab and the settings front file; Menu, AssetTab and the loader are unchanged): the
+  version-manifest read is checked against GLPI's URL allowlist, the shared settings page requires a logged-in user, and
+  the sub-navigation shows no versions.
+
 ## 0.1.0-rc26 (2026-12-15)
 
 - sophosinfo `0.3.2` (final) added to the tested versions, for the coverage and the ticket sources. Its code is the same

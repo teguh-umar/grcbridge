@@ -180,6 +180,11 @@ final class ConfigSection
                 $isTested = true;
                 $label = 'yes (Api revision ' . Guards::backupApiRevision() . ')';
             }
+            // sophosinfo with its public Api: coverage sources need revision 1, tickets revision 2.
+            if ($plugin === 'sophosinfo' && $active && Guards::sophosApiRevision() >= 1) {
+                $isTested = true;
+                $label = 'yes (Api revision ' . Guards::sophosApiRevision() . ')';
+            }
             $rows[] = [
                 'name'    => $plugin,
                 'version' => $version,
