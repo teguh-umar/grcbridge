@@ -13,18 +13,22 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHARED = os.path.normpath(os.path.join(ROOT, '..', '..', 'shared', 'pgnsuite'))
+SHARED = os.path.normpath(os.path.join(ROOT, '..', '..', 'shared', 'berkahsuite'))
 TOP = 'grcbridge'
 
 FILES = ['setup.php', 'hook.php', 'composer.json']
 DIRS = ['front', 'install', 'lib', 'src', 'templates', 'locales']
 REQUIRED = ['setup.php', 'hook.php', 'install/install.php', 'install/uninstall.php']
-# zip path -> canonical copy in shared/pgnsuite (hub §4: byte-identical)
+# zip path -> canonical copy in shared/berkahsuite (hub §4: byte-identical)
 SHARED_FILES = {
-    'lib/pgnsuite/AssetTab.php': 'AssetTab.php',
-    'lib/pgnsuite/ConfigTab.php': 'ConfigTab.php',
-    'lib/pgnsuite/Menu.php': 'Menu.php',
-    'lib/pgnsuite/load.php': 'load.php',
+    'lib/berkahsuite/AssetTab.php': 'AssetTab.php',
+    'lib/pgnsuite/AssetTab.php': os.path.join('bridge', 'AssetTab.php'),
+    'lib/berkahsuite/ConfigTab.php': 'ConfigTab.php',
+    'lib/pgnsuite/ConfigTab.php': os.path.join('bridge', 'ConfigTab.php'),
+    'lib/berkahsuite/Menu.php': 'Menu.php',
+    'lib/pgnsuite/Menu.php': os.path.join('bridge', 'Menu.php'),
+    'lib/berkahsuite/load.php': 'load.php',
+    'front/berkahsuite.settings.php': os.path.join('front', 'berkahsuite.settings.php'),
     'front/pgnsuite.settings.php': os.path.join('front', 'pgnsuite.settings.php'),
 }
 

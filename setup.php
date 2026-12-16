@@ -8,7 +8,7 @@
  * @license GPL-3.0-or-later
  */
 
-define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc29');
+define('PLUGIN_GRCBRIDGE_VERSION', '0.1.0-rc30');
 define('PLUGIN_GRCBRIDGE_MIN_GLPI', '11.0.9');
 define('PLUGIN_GRCBRIDGE_MAX_GLPI', '11.99.99');
 
@@ -53,12 +53,12 @@ function plugin_init_grcbridge(): void
     // Shared suite config tab in Setup (hub §5 contract).
     // An older revision loaded by another plugin may lack these members; never fatal.
     // r8: the loader picks the newest active copy of the class, not the first one loaded.
-    require_once __DIR__ . '/lib/pgnsuite/load.php';
-    \GlpiPlugin\Pgnsuite\load('ConfigTab', __DIR__);
-    if (method_exists(\GlpiPlugin\Pgnsuite\ConfigTab::class, 'register')
-        && defined(\GlpiPlugin\Pgnsuite\ConfigTab::class . '::HOOK')) {
-        \GlpiPlugin\Pgnsuite\ConfigTab::register();
-        $PLUGIN_HOOKS[\GlpiPlugin\Pgnsuite\ConfigTab::HOOK]['grcbridge']
+    require_once __DIR__ . '/lib/berkahsuite/load.php';
+    \GlpiPlugin\Berkahsuite\load('ConfigTab', __DIR__);
+    if (method_exists(\GlpiPlugin\Berkahsuite\ConfigTab::class, 'register')
+        && defined(\GlpiPlugin\Berkahsuite\ConfigTab::class . '::HOOK')) {
+        \GlpiPlugin\Berkahsuite\ConfigTab::register();
+        $PLUGIN_HOOKS[\GlpiPlugin\Berkahsuite\ConfigTab::HOOK]['grcbridge']
             = \GlpiPlugin\Grcbridge\ConfigSection::class . '::section';
     }
 

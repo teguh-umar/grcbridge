@@ -13,7 +13,7 @@ include('../../../inc/includes.php');
 
 Session::checkLoginUser();
 
-$tab = \GlpiPlugin\Pgnsuite\ConfigTab::class;
+$tab = \GlpiPlugin\Berkahsuite\ConfigTab::class;
 
 if (method_exists($tab, 'displayPage')) {
     $tab::displayPage();

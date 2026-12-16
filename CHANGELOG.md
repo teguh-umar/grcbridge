@@ -1,5 +1,17 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc30 (unreleased)
+
+- **Berkah Suite for GLPI, shared r10** (rename phase 2; suite plan `docs/berkah-suite-rename-plan.md`). The
+  shared suite classes now live in `lib/berkahsuite/` under the namespace `GlpiPlugin\Berkahsuite` (ConfigTab r10,
+  Menu r4, AssetTab r4, loader r2), and the settings page is `front/berkahsuite.settings.php`. Hooks, the config
+  context and the menu sector are named `berkahsuite`. Behaviour is unchanged:
+  - the suite settings (menu label, version check) are copied once from the old `pgnsuite` context;
+  - `lib/pgnsuite/` keeps only transition bridges, so a suite plugin still on r9 shows one menu and one Setup
+    entry, not two;
+  - r10 also reads the old hook names, and the old settings address still opens the page where this plugin had it.
+- build_zip compares `lib/berkahsuite/` and the transition files with `shared/berkahsuite/`. Charter 1.2.
+
 ## 0.1.0-rc29 (2026-12-15)
 
 - **New source `code_repository`: grcmanager's secure development "Code repository" filled from githubrepos**
