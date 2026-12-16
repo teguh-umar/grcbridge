@@ -248,7 +248,7 @@ final class ConfigSection
             $isRelease = (string) ($repo['version_kind'] ?? '') === 'release' && trim((string) ($repo['version_name'] ?? '')) !== '';
             $release = $isRelease ? (string) $repo['version_name'] : __('No release (not imported)', 'grcbridge');
             $last = $l['last'] === null ? '—' : sprintf(
-                __('%1$s: %2$d components, %3$d findings, %4$d alerts unmatched', 'grcbridge'),
+                __('%1$s: %2$d components, %3$d findings; unmatched alerts: %4$d', 'grcbridge'),
                 (string) ($l['last']['pushed_at'] ?? ''), (int) $l['last']['components'],
                 (int) $l['last']['vulnerabilities'], (int) $l['last']['unmatched']
             );
