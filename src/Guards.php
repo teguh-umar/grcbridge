@@ -35,8 +35,13 @@ final class Guards
     public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
     /** githubrepos: repository links (RepoMap::links()) and their web address, read for code_repository (rc29). */
     public const TESTED_GITHUBREPOS  = ['0.2.0'];
+    /**
+     * githubrepos: SupplyChain::links() and forRepo() (SBOM + open Dependabot alerts), read for product_sbom (rc31).
+     * 0.3.0 is listed ahead of the staging check: a final is its confirmed rc with only the version changed.
+     */
+    public const TESTED_GITHUBREPOS_SBOM = ['0.3.0-rc1', '0.3.0'];
     /** Sources that write to no KRI: the guard asks for none, and the settings page offers none. */
-    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository'];
+    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -85,6 +90,7 @@ final class Guards
             'backup_report_file' => ['backupinfo' => []],
             'drill_overdue_actions' => ['drillreport' => self::TESTED_DRILLREPORT],
             'code_repository' => ['githubrepos' => self::TESTED_GITHUBREPOS],
+            'product_sbom'    => ['githubrepos' => self::TESTED_GITHUBREPOS_SBOM],
             'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
             'sophos_open_tickets' => ['sophosinfo' => self::TESTED_SOPHOSINFO_TICKETS],
             default           => null,
@@ -292,6 +298,25 @@ final class Guards
                 foreach (['getForAppliance', 'saveFor', 'getTable'] as $method) {
                     if (!method_exists('\\GlpiPlugin\\Grcmanager\\ApplicationSecurity', $method)) {
                         return ['ok' => false, 'reason' => 'grcmanager ApplicationSecurity::' . $method . '() missing'];
+                    }
+                }
+                break;
+
+            case 'product_sbom':
+                if (!Plugin::isPluginActive('githubrepos')) {
+                    return ['ok' => false, 'reason' => 'githubrepos plugin not active'];
+                }
+                foreach (['links', 'forRepo'] as $method) {
+                    if (!method_exists('\\GlpiPlugin\\Githubrepos\\SupplyChain', $method)) {
+                        return ['ok' => false, 'reason' => 'githubrepos SupplyChain::' . $method . '() missing (needs githubrepos 0.3.0)'];
+                    }
+                }
+                if (!class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
+                    return ['ok' => false, 'reason' => 'githubrepos Repo class missing'];
+                }
+                foreach (['importSbom', 'deleteSbom', 'applianceOfSbom'] as $method) {
+                    if (!method_exists('\\GlpiPlugin\\Grcmanager\\ProductSbom', $method)) {
+                        return ['ok' => false, 'reason' => 'grcmanager ProductSbom::' . $method . '() missing'];
                     }
                 }
                 break;

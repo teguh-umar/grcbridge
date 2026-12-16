@@ -1,5 +1,32 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc31 (unreleased)
+
+- **New source `product_sbom`: a product SBOM per linked Appliance in grcmanager's Product SBOM tab** (owner
+  decisions D1-D3, 2026-12-16; design: githubrepos `docs/superpowers/specs/2026-12-16-sbom-sca-design.md`, part 2).
+  For every Appliance linked to a GitHub repository (githubrepos 0.3.0 `SupplyChain::links()`: a person's link, a Git
+  URL match or a topic; a rejected pair never), the daily task and "Run now" build one CycloneDX 1.5 document from
+  githubrepos' SPDX SBOM and its open Dependabot alerts, and import it through grcmanager's own
+  `ProductSbom::importSbom()` (never a grcmanager table).
+  - **Product version = the repository's release tag.** A tag without a release, or no release, is listed, not
+    imported. A repository without a usable SBOM is listed too.
+  - **Components:** every SPDX package except the repository itself; purl as `bom-ref` (the SPDXID when there is
+    none); licence from `licenseConcluded`, else `licenseDeclared`.
+  - **Vulnerabilities:** one per advisory, named by its CVE when it has one (so grcmanager's CVE enrichment and KEV
+    flags apply), else by its GHSA id; score and severity from GitHub; `affects` = every component of the alert's
+    package (matched by purl type and name). An alert whose package is not in the SBOM is counted as unmatched.
+  - **No VEX status is ever sent** (no `analysis` in the document): grcmanager would replace a statement a person
+    wrote. A test pins this.
+  - **Imported only when the document changed** (its SHA-256, kept in the new table `glpi_plugin_grcbridge_sbompushes`
+    per Appliance, repository and version). After a successful import, the SBOM grcbridge itself imported earlier for
+    the same version is deleted with `ProductSbom::deleteSbom()`, which keeps the VEX statements, so a person's triage
+    still applies. A new release gives a new SBOM; the older version's SBOM stays.
+  - The settings page lists the linked Appliances with their release and the last import. Nothing is called while it
+    is shown.
+  - Mapping seeded **inactive**; no KRI. Guard: githubrepos `0.3.0-rc1` or `0.3.0` (`TESTED_GITHUBREPOS_SBOM`, listed
+    ahead of its final), `SupplyChain::links()`/`forRepo()` and grcmanager `ProductSbom::importSbom()`,
+    `deleteSbom()`, `applianceOfSbom()` must exist.
+
 ## 0.1.0-rc30 (unreleased)
 
 - **Berkah Suite for GLPI, shared r10** (rename phase 2; suite plan `docs/berkah-suite-rename-plan.md`). The

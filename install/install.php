@@ -118,6 +118,32 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // 0.1.0-rc31: product_sbom imports a CycloneDX SBOM per linked Appliance into grcmanager (no KRI), and remembers
+    // each push here (hash, grcmanager SBOM id) so an unchanged document is not imported again.
+    $pushes = 'glpi_plugin_grcbridge_sbompushes';
+    if (!$DB->tableExists($pushes)) {
+        $DB->doQuery("CREATE TABLE `$pushes` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `appliances_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `repos_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `product_version` VARCHAR(100) NOT NULL DEFAULT '',
+            `sha256` CHAR(64) NOT NULL DEFAULT '',
+            `grc_sboms_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `components` INT UNSIGNED NOT NULL DEFAULT 0,
+            `vulnerabilities` INT UNSIGNED NOT NULL DEFAULT 0,
+            `unmatched` INT UNSIGNED NOT NULL DEFAULT 0,
+            `pushed_at` TIMESTAMP NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `link_version` (`appliances_id`, `repos_id`, `product_version`),
+            KEY `grc_sboms_id` (`grc_sboms_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation");
+    }
+    if (countElementsInTable($table, ['source' => 'product_sbom']) === 0) {
+        $DB->insert($table, [
+            'source' => 'product_sbom', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
     foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {

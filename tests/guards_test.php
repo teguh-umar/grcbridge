@@ -143,7 +143,7 @@ $d = Guards::decide([
 check('decide unmapped KRI fails', !$d['ok']);
 
 // ---- sources without a KRI ----
-check('push, risk_sync, the report file and code_repository need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository']);
+check('push, risk_sync, the report file, code_repository and product_sbom need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom']);
 // rc29: code_repository is gated by the githubrepos version list (no Api contract there).
 check('code_repository: githubrepos 0.2.0 is tested', Guards::sourceVersions('code_repository', ['githubrepos' => '0.2.0'])['ok']);
 check('code_repository: githubrepos 0.1.9 is not tested', !Guards::sourceVersions('code_repository', ['githubrepos' => '0.1.9'])['ok']);

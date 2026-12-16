@@ -89,6 +89,7 @@ final class ConfigSection
                     'risk_sync'          => __('grcmanager risks (created and kept in step)', 'grcbridge'),
                     'backup_report_file' => __('Daily backup report file in the grcmanager evidence folder, sub-folder backup-report', 'grcbridge'),
                     'code_repository'    => __('grcmanager Secure development: empty Code repository, from githubrepos', 'grcbridge'),
+                    'product_sbom'       => __('grcmanager Product SBOM: CycloneDX per linked Appliance with a release, from githubrepos', 'grcbridge'),
                     default              => __('grcmanager Backup coverage (Run now only)', 'grcbridge'),
                 };
                 echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
@@ -151,6 +152,9 @@ final class ConfigSection
             echo '</form>';
             if ($source === 'code_repository') {
                 self::renderCodeRepository();
+            }
+            if ($source === 'product_sbom') {
+                self::renderProductSbom();
             }
             echo '</div></div>';
         }
@@ -217,6 +221,43 @@ final class ConfigSection
         echo '</tbody></table>';
     }
 
+    /**
+     * product_sbom (rc31): one row per link, read from the database only (no document is built and nothing is
+     * called while the page is shown): the version that would be imported, or why not, and the last push.
+     */
+    private static function renderProductSbom(): void
+    {
+        if (!Guards::sourceClasses('product_sbom')['ok'] || !Plugin::isPluginActive('grcmanager')) {
+            return;
+        }
+        try {
+            $links = ProductSbomPush::links();
+        } catch (\Throwable $e) {
+            echo '<p class="text-danger small mt-2">' . htmlescape('product_sbom: ' . $e->getMessage()) . '</p>';
+            return;
+        }
+        if ($links === []) {
+            return;
+        }
+        echo '<h6 class="mt-3">' . __('Linked Appliances', 'grcbridge') . '</h6>';
+        echo '<table class="table table-sm"><thead><tr><th>' . __('Appliance', 'grcbridge') . '</th><th>'
+            . __('Repository', 'grcbridge') . '</th><th>' . __('Release', 'grcbridge') . '</th><th>'
+            . __('Last import', 'grcbridge') . '</th></tr></thead><tbody>';
+        foreach (array_slice($links, 0, 200) as $l) {
+            $repo = $l['repo'];
+            $isRelease = (string) ($repo['version_kind'] ?? '') === 'release' && trim((string) ($repo['version_name'] ?? '')) !== '';
+            $release = $isRelease ? (string) $repo['version_name'] : __('No release (not imported)', 'grcbridge');
+            $last = $l['last'] === null ? '—' : sprintf(
+                __('%1$s: %2$d components, %3$d findings, %4$d alerts unmatched', 'grcbridge'),
+                (string) ($l['last']['pushed_at'] ?? ''), (int) $l['last']['components'],
+                (int) $l['last']['vulnerabilities'], (int) $l['last']['unmatched']
+            );
+            echo '<tr><td>' . htmlescape($l['appliance']) . '</td><td>' . htmlescape((string) ($repo['full_name'] ?? ''))
+                . '</td><td>' . htmlescape($release) . '</td><td>' . htmlescape($last) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+
     /* ------------------------------------------------------------------ */
     /* Data                                                               */
     /* ------------------------------------------------------------------ */
@@ -235,7 +276,7 @@ final class ConfigSection
             'backupinfo'   => Guards::TESTED_BACKUPINFO,
             'drillreport'  => Guards::TESTED_DRILLREPORT,
             'sophosinfo'   => array_values(array_unique(array_merge(Guards::TESTED_SOPHOSINFO, Guards::TESTED_SOPHOSINFO_TICKETS))),
-            'githubrepos'  => Guards::TESTED_GITHUBREPOS,
+            'githubrepos'  => array_values(array_unique(array_merge(Guards::TESTED_GITHUBREPOS, Guards::TESTED_GITHUBREPOS_SBOM))),
         ];
         foreach ($tested as $plugin => $list) {
             $active  = Plugin::isPluginActive($plugin);
