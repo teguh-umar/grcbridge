@@ -1,5 +1,13 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.1-rc1 (unreleased)
+
+- backupinfo `0.6.2-rc1`/`0.6.2` and sophosinfo `0.4.0-rc1`/`0.4.0` added to the tested-version lists. Nothing else
+  changes. These lists are only the fallback for a backupinfo or sophosinfo without its public `Api`. With the Api
+  present (backupinfo REVISION 1, sophosinfo VERSION 1 REVISION 3 on these rcs), the revision is the guard, and both
+  rcs already passed it on 0.1.0. Checked from backupinfo 0.6.1 and sophosinfo 0.3.3: `Api.php` is unchanged in both.
+  The changes are the suite rename and the shared `lib/berkahsuite/` (r10).
+
 ## 0.1.0 (2026-12-23)
 
 Final release: identical to 0.1.0-rc33 except the version number. rc33 passed on staging on 2026-12-23

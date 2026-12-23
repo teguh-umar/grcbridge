@@ -23,16 +23,16 @@ final class Guards
      * from rc1 only in ConfigTab and the version. This list now matters only for a backupinfo without
      * the Api: with Api::REVISION >= 1 the revision is the guard (sourceVersions()).
      */
-    public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2'];
+    public const TESTED_BACKUPINFO   = ['0.5.1-rc2', '0.5.1', '0.5.2', '0.6.0-rc1', '0.6.0-rc2', '0.6.2-rc1', '0.6.2'];
     public const TESTED_DRILLREPORT  = ['1.0.0'];
     /**
      * sophosinfo Api v1 first ships in 0.2.0. rc1 and 0.2.0 are listed ahead of the staging check (see CHANGELOG).
      * These lists now matter only for a sophosinfo whose Api is missing or has another VERSION: with
      * Api::VERSION 1 and REVISION >= 1 (coverage) or >= 2 (tickets) the revision is the guard (sourceVersions()).
      */
-    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
+    public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2', '0.4.0-rc1', '0.4.0'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
-    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2'];
+    public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2', '0.4.0-rc1', '0.4.0'];
     /** githubrepos: repository links (RepoMap::links()) and their web address, read for code_repository (rc29). */
     public const TESTED_GITHUBREPOS  = ['0.2.0'];
     /**
