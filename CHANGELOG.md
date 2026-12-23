@@ -1,5 +1,10 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.2 (2026-12-23)
+
+Final release: identical to 0.1.2-rc1 except the version number. rc1 passed on staging on 2026-12-23 against
+grcmanager 2.118.0, which is not in the tested list and was accepted by contract.
+
 ## 0.1.2-rc1
 
 - **grcmanager accepted by contract.** A new grcmanager release no longer needs a new grcbridge release. A version
