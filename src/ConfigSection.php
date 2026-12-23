@@ -282,7 +282,16 @@ final class ConfigSection
             $active  = Plugin::isPluginActive($plugin);
             $version = Guards::pluginVersion($plugin);
             $isTested = in_array($version, $list, true);
-            $label = $isTested ? 'yes (' . implode(', ', $list) . ')' : 'no (tested: ' . implode(', ', $list) . ')';
+            // Only the newest three tested versions are shown; the full list stays in Guards.
+            $recent = implode(', ', Guards::latest($list));
+            $label = $isTested ? 'yes (latest tested: ' . $recent . ')' : 'no (latest tested: ' . $recent . ')';
+            // grcmanager MIN_GRCMANAGER or later, not tested: accepted while the contract holds (every source).
+            if ($plugin === 'grcmanager' && $active && Guards::grcmanagerByContract($version)) {
+                $contract = GrcContract::check(GrcContract::ALL);
+                $isTested = $contract['ok'];
+                $label = ($contract['ok'] ? 'yes (by contract; ' : 'no (' . $contract['reason'] . '; ')
+                    . 'latest tested: ' . $recent . ')';
+            }
             // backupinfo with its public Api is accepted by contract revision, not by version.
             if ($plugin === 'backupinfo' && $active && Guards::backupApiAvailable()) {
                 $isTested = true;

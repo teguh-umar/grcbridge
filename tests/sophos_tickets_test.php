@@ -2,6 +2,7 @@
 // tests/sophos_tickets_test.php — pure core of sophos_open_tickets and its guards, offline.
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/SophosKri.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/SophosOpenTickets.php';
 

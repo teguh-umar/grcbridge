@@ -2,6 +2,7 @@
 // tests/aggregate_kri_test.php — pure cores of backup_unprotected_pct and drill_overdue_actions, offline.
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/BackupUnprotectedPct.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/DrillOverdueActions.php';
 

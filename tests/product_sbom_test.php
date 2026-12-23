@@ -4,6 +4,7 @@
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/ProductSbomPlan.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 
 use GlpiPlugin\Grcbridge\Aggregate\ProductSbomPlan as P;
 use GlpiPlugin\Grcbridge\Guards;

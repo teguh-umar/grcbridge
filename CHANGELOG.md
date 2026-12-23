@@ -1,5 +1,26 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.2-rc1
+
+- **grcmanager accepted by contract.** A new grcmanager release no longer needs a new grcbridge release. A version
+  `2.117.3` or later that is not in `TESTED_GRCMANAGER` passes the version guard (GR-2). Before each run, the new guard
+  GR-2b (`GrcContract::check()`) then checks that everything the source uses is still there with the same shape:
+  - classes, public methods (static or not, parameter and return types);
+  - the risk value lists risk_sync writes (statuses, treatments, probabilities, impacts, category `technical`);
+  - the table columns read or written.
+  If something is missing or changed, the run is skipped and the reason names it, for example
+  `grcmanager contract: RiskIndicator::recordValue() parameter 2 is int, expected string`.
+- Versions before `2.117.3` still pass only through the tested list. The production build `2.99.0.1266` stays accepted.
+- A change of meaning with the same shape (for example another KRI unit) is not seen by the contract. The staging
+  test of each grcmanager upgrade still covers that.
+- The settings page shows only the newest three tested versions of each plugin. The full lists stay in `Guards`.
+  The grcmanager row says "by contract" when the contract accepts an untested version.
+- Checked against grcmanager 2.118.0: the classes grcbridge uses are byte-identical to 2.117.3, except
+  `BackupCoverage.php`. That file adds the scheduled Veeam read (#958) and a dashboard card; `import()` and
+  `canManage()` are unchanged.
+- Tests: new `tests/grc_contract_test.php` (36 checks, a fake grcmanager with the expected shape and one with a change
+  per class).
+
 ## 0.1.1 (2026-12-23)
 
 Final release: identical to 0.1.1-rc1 except the version number. rc1 passed on staging on 2026-12-23

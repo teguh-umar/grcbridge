@@ -11,7 +11,10 @@ use \Plugin;
  */
 final class Guards
 {
-    /** 2.99.0.1266 is the production VM's test build (version string only in that zip; git says 2.99.0). */
+    /**
+     * 2.99.0.1266 is the production VM's test build (version string only in that zip; git says 2.99.0).
+     * From 0.1.2 a grcmanager GrcContract::MIN_GRCMANAGER or later needs no entry here: the contract decides.
+     */
     public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0', '2.108.0', '2.110.0', '2.117.3'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0', '1.8.1-rc1', '1.8.1'];
@@ -124,14 +127,41 @@ final class Guards
         return ['ok' => true, 'reason' => ''];
     }
 
-    /** GR-2: grcmanager version is in the tested list. */
+    /**
+     * GR-2: grcmanager version is in the tested list, or is GrcContract::MIN_GRCMANAGER or later (then
+     * decide() checks the contract of the source, GR-2b). PURE.
+     */
     public static function grcmanagerVersion(string $version): array
     {
-        if (!in_array($version, self::TESTED_GRCMANAGER, true)) {
-            return ['ok' => false, 'reason' => sprintf('grcmanager %s not tested', $version)];
+        if (in_array($version, self::TESTED_GRCMANAGER, true) || self::grcmanagerByContract($version)) {
+            return ['ok' => true, 'reason' => ''];
         }
 
-        return ['ok' => true, 'reason' => ''];
+        return ['ok' => false, 'reason' => sprintf('grcmanager %s not tested (versions before %s must be tested)',
+            $version === '' ? '(unknown version)' : $version, GrcContract::MIN_GRCMANAGER)];
+    }
+
+    /** The version is not in the tested list but is new enough to be accepted by contract. PURE. */
+    public static function grcmanagerByContract(string $version): bool
+    {
+        return $version !== ''
+            && !in_array($version, self::TESTED_GRCMANAGER, true)
+            && preg_match('/^\d+(\.\d+)+/', $version) === 1
+            && version_compare($version, GrcContract::MIN_GRCMANAGER, '>=');
+    }
+
+    /**
+     * The newest $n versions of a list, oldest first (settings page). PURE.
+     *
+     * @param list<string> $versions
+     * @return list<string>
+     */
+    public static function latest(array $versions, int $n = 3): array
+    {
+        $v = array_values(array_unique($versions));
+        usort($v, 'version_compare');
+
+        return array_slice($v, -$n);
     }
 
     /** backupinfo has its public contract Api (0.6.0 and later). Without it the 0.5.x classes are read. */
@@ -395,6 +425,14 @@ final class Guards
         $g = self::sourceClasses($ctx['source']);
         if (!$g['ok']) {
             return $g;
+        }
+
+        // GR-2b: an untested grcmanager runs only while everything this source uses is still there.
+        if (self::grcmanagerByContract($ctx['grc_version'])) {
+            $g = GrcContract::check($ctx['source'], $ctx['grc_field_exists'] ?? null);
+            if (!$g['ok']) {
+                return $g;
+            }
         }
 
         $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision());
