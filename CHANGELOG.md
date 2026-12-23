@@ -1,5 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.3 (2026-12-24)
+
+Final release: identical to 0.1.3-rc1 except the version number. rc1 passed on staging on 2026-12-24 (riskregister
+2.3.3-rc1, sac 1.8.1-rc1, grcmanager 2.118.0). The contract path was checked with the versions given as riskregister 2.3.4 and
+sac 1.8.2, against the live classes and tables.
+
 ## 0.1.3-rc1
 
 - **riskregister and sac accepted by contract.** Before this rc, a new riskregister or sac release needed a new
