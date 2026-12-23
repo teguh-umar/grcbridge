@@ -1,6 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
-## 0.1.0-rc33 (unreleased)
+## 0.1.0 (2026-12-23)
+
+Final release: identical to 0.1.0-rc33 except the version number. rc33 passed on staging on 2026-12-23
+(GLPI 11.0.13, grcmanager 2.117.3, sac 1.8.1-rc1, riskregister 2.3.3-rc1).
+
+## 0.1.0-rc33
 
 - sac `1.8.1-rc1`/`1.8.1` and riskregister `2.3.3-rc1`/`2.3.3` added to the tested versions. Nothing else changes.
   Checked from sac 1.8.0 and riskregister 2.3.2: both changes are text only (suite rename to Berkah Suite, shared
