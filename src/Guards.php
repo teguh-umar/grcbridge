@@ -12,7 +12,7 @@ use \Plugin;
 final class Guards
 {
     /** 2.99.0.1266 is the production VM's test build (version string only in that zip; git says 2.99.0). */
-    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0', '2.108.0', '2.110.0'];
+    public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0', '2.108.0', '2.110.0', '2.117.3'];
     /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
     public const TESTED_SAC          = ['1.8.0'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0', '2.3.2'];

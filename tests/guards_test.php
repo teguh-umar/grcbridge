@@ -165,6 +165,7 @@ check('the backup Api revision does not open other sources',
     !Guards::sourceVersions('risk_sync', ['riskregister' => '9.9.9'], 1)['ok']);
 check('grcmanager 2.108.0 is tested', Guards::grcmanagerVersion('2.108.0')['ok']);
 check('grcmanager 2.110.0 is tested, 2.109.0 is not', Guards::grcmanagerVersion('2.110.0')['ok'] && !Guards::grcmanagerVersion('2.109.0')['ok']);
+check('grcmanager 2.117.3 is tested, 2.117.2 and 2.111.0 are not', Guards::grcmanagerVersion('2.117.3')['ok'] && !Guards::grcmanagerVersion('2.117.2')['ok'] && !Guards::grcmanagerVersion('2.111.0')['ok']);
 
 check('sophosinfo 0.3.2 final accepted for coverage and tickets',
     Guards::sourceVersions('sophos_stale_pct', ['sophosinfo' => '0.3.2'])['ok']

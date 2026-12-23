@@ -1,5 +1,21 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc32 (unreleased)
+
+- grcmanager `2.117.3` added to the tested versions. Nothing else changes. Checked from 2.110.0 against the
+  verified 2.117.3 release zip:
+  - unchanged signatures: `RiskIndicator::recordValue()`, `Risk` add/update, `BackupCoverage::canManage()`/`import()`,
+    `ApplicationSecurity`, `ProductSbom::importSbom()`/`applianceOfSbom()`/`deleteSbom()`;
+  - identical files: `EvidenceSourceSettings` and `EvidenceSourceFolder`;
+  - same limits and ID pattern in `SbomParser`;
+  - no migration on the risk and KRI tables.
+
+  What changes in grcmanager are its rights. They are split per section: risks and KRIs move to
+  `plugin_grcmanager_risk` (taken from `plugin_grcmanager_sensitive`), backup coverage and application security to
+  `plugin_grcmanager_asset` (taken from `plugin_grcmanager`). So "Run now" for `backup_coverage_push` now needs
+  `plugin_grcmanager_asset` UPDATE. The returns of `BackupCoverage::import()` and `importSbom()` gain keys; grcbridge
+  ignores them.
+
 ## 0.1.0-rc31 (unreleased)
 
 - **New source `product_sbom`: a product SBOM per linked Appliance in grcmanager's Product SBOM tab** (owner
