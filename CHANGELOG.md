@@ -1,6 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
-## 0.1.1-rc1 (unreleased)
+## 0.1.1 (2026-12-23)
+
+Final release: identical to 0.1.1-rc1 except the version number. rc1 passed on staging on 2026-12-23
+(backupinfo 0.6.2-rc1, sophosinfo 0.4.0-rc1).
+
+## 0.1.1-rc1
 
 - backupinfo `0.6.2-rc1`/`0.6.2` and sophosinfo `0.4.0-rc1`/`0.4.0` added to the tested-version lists. Nothing else
   changes. These lists are only the fallback for a backupinfo or sophosinfo without its public `Api`. With the Api
