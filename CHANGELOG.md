@@ -1,5 +1,12 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.0-rc33 (unreleased)
+
+- sac `1.8.1-rc1`/`1.8.1` and riskregister `2.3.3-rc1`/`2.3.3` added to the tested versions. Nothing else changes.
+  Checked from sac 1.8.0 and riskregister 2.3.2: both changes are text only (suite rename to Berkah Suite, shared
+  library `lib/berkahsuite/`, scrubbed test data). Nothing changes on what grcbridge reads or writes: the risk,
+  category, finding and finding-item tables, `assessment_ref` `SAC/eol` and `Risk::update()`.
+
 ## 0.1.0-rc32 (unreleased)
 
 - grcmanager `2.117.3` added to the tested versions. Nothing else changes. Checked from 2.110.0 against the

@@ -76,6 +76,15 @@ check('GR-6 untested sac fails', !$g['ok'] && str_contains($g['reason'], 'sac 1.
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => '2.3.0']);
 check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.3.0'));
 
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1-rc1', 'riskregister' => '2.3.3-rc1']);
+check('GR-6 sac 1.8.1-rc1 with riskregister 2.3.3-rc1 is tested (staging 2026-12-23)', $g['ok']);
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1', 'riskregister' => '2.3.3']);
+check('GR-6 sac 1.8.1 with riskregister 2.3.3 (finals of those rcs) is tested', $g['ok']);
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.2', 'riskregister' => '2.3.3']);
+check('GR-6 sac 1.8.2 is not tested', !$g['ok']);
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1', 'riskregister' => '2.3.4']);
+check('GR-6 riskregister 2.3.4 is not tested', !$g['ok']);
+
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
 check('GR-6 nvd 2.7.1-rc1 is tested (staging re-run 2026-11-14)', $g['ok']);
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.0']);
