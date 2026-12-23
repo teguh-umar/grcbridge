@@ -7,7 +7,7 @@
   - A riskregister from `2.3.3` or a sac from `1.8.1` that is not in its tested list now passes GR-6. The new
     guard GR-6b (`SourceContract::check()`) then checks, before each run, that everything the source reads is
     still there.
-  - Only plain version numbers qualify; an untested pre-release still needs the list.
+  - Only plain version numbers qualify; an untested pre-release still needs the list, and the refusal says so.
   - Older versions still pass only through the tested lists, which are unchanged.
 - **riskregister:**
   - risk_sync: `Risk::getFromDB()` and `update()`, plus the values it maps both ways:

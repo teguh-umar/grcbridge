@@ -109,8 +109,10 @@ final class Guards
             // 0.1.3: riskregister and sac from SourceContract::MIN pass here; decide() then checks their contract (GR-6b).
             if (!in_array($v, $tested, true) && !SourceContract::byContract($plugin, $v, $tested)) {
                 $reason = sprintf('%s %s not tested', $plugin, $v === '' ? '(unknown version)' : $v);
-                if (isset(SourceContract::MIN[$plugin])) {
-                    $reason .= sprintf(' (versions before %s must be tested)', SourceContract::MIN[$plugin]);
+                if (isset(SourceContract::MIN[$plugin]) && $v !== '') {
+                    $reason .= preg_match('/^\d+(\.\d+)+$/', $v) !== 1 && version_compare($v, SourceContract::MIN[$plugin], '>=')
+                        ? ' (pre-releases must be tested)'
+                        : sprintf(' (versions before %s must be tested)', SourceContract::MIN[$plugin]);
                 }
 
                 return ['ok' => false, 'reason' => $reason];

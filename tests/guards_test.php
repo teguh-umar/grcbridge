@@ -88,7 +88,7 @@ check('GR-6 sac 1.8.2 passes by contract', $g['ok']);
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1', 'riskregister' => '2.3.4']);
 check('GR-6 riskregister 2.3.4 passes by contract', $g['ok']);
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.2-rc1', 'riskregister' => '2.3.3']);
-check('GR-6 an untested pre-release (1.8.2-rc1) is not accepted by contract', !$g['ok']);
+check('GR-6 an untested pre-release (1.8.2-rc1) is not accepted by contract, and says so', !$g['ok'] && str_contains($g['reason'], 'pre-releases must be tested'));
 
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
 check('GR-6 nvd 2.7.1-rc1 is tested (staging re-run 2026-11-14)', $g['ok']);
