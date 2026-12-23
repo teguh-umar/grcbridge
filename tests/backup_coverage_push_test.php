@@ -138,6 +138,7 @@ check('csv backslash before a quote round-trips (escape empty)', $r2[0] === 'pc\
 require_once GRCBRIDGE_ROOT . '/src/Aggregate/BackupReportFile.php';
 require_once GRCBRIDGE_ROOT . '/src/Guards.php';
 require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
+require_once GRCBRIDGE_ROOT . '/src/SourceContract.php';
 require_once GRCBRIDGE_ROOT . '/src/Cron.php';
 use GlpiPlugin\Grcbridge\Aggregate\BackupReportFile as Report28;
 use GlpiPlugin\Grcbridge\Guards as Guards28;

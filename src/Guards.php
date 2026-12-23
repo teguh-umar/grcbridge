@@ -16,7 +16,10 @@ final class Guards
      * From 0.1.2 a grcmanager GrcContract::MIN_GRCMANAGER or later needs no entry here: the contract decides.
      */
     public const TESTED_GRCMANAGER = ['2.80.0', '2.86.0', '2.99.0.1266', '2.106.0', '2.107.0', '2.108.0', '2.110.0', '2.117.3'];
-    /** Source-plugin versions the bridge was verified against. Extend only with a new RC. */
+    /**
+     * Source-plugin versions the bridge was verified against. Extend only with a new RC.
+     * From 0.1.3 a riskregister or sac at SourceContract::MIN or later needs no entry here: the contract decides.
+     */
     public const TESTED_SAC          = ['1.8.0', '1.8.1-rc1', '1.8.1'];
     public const TESTED_RISKREGISTER = ['2.1.0', '2.1.1', '2.2.0', '2.3.2', '2.3.3-rc1', '2.3.3'];
     public const TESTED_NVD          = ['2.6.0', '2.7.0', '2.7.1-rc1'];
@@ -103,8 +106,50 @@ final class Guards
         }
         foreach ($need as $plugin => $tested) {
             $v = (string) ($versions[$plugin] ?? '');
-            if (!in_array($v, $tested, true)) {
-                return ['ok' => false, 'reason' => sprintf('%s %s not tested', $plugin, $v === '' ? '(unknown version)' : $v)];
+            // 0.1.3: riskregister and sac from SourceContract::MIN pass here; decide() then checks their contract (GR-6b).
+            if (!in_array($v, $tested, true) && !SourceContract::byContract($plugin, $v, $tested)) {
+                $reason = sprintf('%s %s not tested', $plugin, $v === '' ? '(unknown version)' : $v);
+                if (isset(SourceContract::MIN[$plugin])) {
+                    $reason .= sprintf(' (versions before %s must be tested)', SourceContract::MIN[$plugin]);
+                }
+
+                return ['ok' => false, 'reason' => $reason];
+            }
+        }
+
+        return ['ok' => true, 'reason' => ''];
+    }
+
+    /** Tested list of a source plugin that has a SourceContract (settings page and GR-6b). */
+    public static function testedFor(string $plugin): array
+    {
+        return match ($plugin) {
+            'riskregister' => self::TESTED_RISKREGISTER,
+            'sac'          => self::TESTED_SAC,
+            default        => [],
+        };
+    }
+
+    /**
+     * GR-6b: every source plugin of $source that passed GR-6 by contract (not tested, SourceContract::MIN or
+     * later) still has everything grcbridge uses.
+     *
+     * @param array<string,string> $versions plugin key => installed version
+     * @param callable(string,string):bool|null $fieldExists
+     */
+    public static function sourceContracts(string $source, array $versions, ?callable $fieldExists = null): array
+    {
+        foreach (SourceContract::SOURCES as $plugin => $sources) {
+            if (!in_array($source, $sources, true)) {
+                continue;
+            }
+            $v = (string) ($versions[$plugin] ?? '');
+            if (!SourceContract::byContract($plugin, $v, self::testedFor($plugin))) {
+                continue;
+            }
+            $g = SourceContract::check($plugin, $source, $fieldExists);
+            if (!$g['ok']) {
+                return $g;
             }
         }
 
@@ -436,6 +481,12 @@ final class Guards
         }
 
         $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision());
+        if (!$g['ok']) {
+            return $g;
+        }
+
+        // GR-6b: an untested riskregister or sac runs only while everything this source reads is still there.
+        $g = self::sourceContracts($ctx['source'], (array) ($ctx['source_versions'] ?? []), $ctx['source_field_exists'] ?? null);
         if (!$g['ok']) {
             return $g;
         }

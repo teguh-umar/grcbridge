@@ -1,5 +1,35 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.3-rc1
+
+- **riskregister and sac accepted by contract.** Before this rc, a new riskregister or sac release needed a new
+  grcbridge release.
+  - A riskregister from `2.3.3` or a sac from `1.8.1` that is not in its tested list now passes GR-6. The new
+    guard GR-6b (`SourceContract::check()`) then checks, before each run, that everything the source reads is
+    still there.
+  - Only plain version numbers qualify; an untested pre-release still needs the list.
+  - Older versions still pass only through the tested lists, which are unchanged.
+- **riskregister:**
+  - risk_sync: `Risk::getFromDB()` and `update()`, plus the values it maps both ways:
+    `Risk::STATUSES` ⊇ Open, In Treatment, Closed; `Risk::TREATMENT_OPTIONS` ⊇ Mitigate, Transfer,
+    Avoid, Accept. Every `risks` and `riskcategories` column it reads.
+  - sac_eol_pct: `Finding` and `Finding_Item`; `Finding::STATUSES` ⊇ Closed; every `findings` and
+    `findings_items` column it reads.
+- **sac** (sac_eol_pct): the classes `Eol\EolScan` and `FindingWriter`, and `Summary::CLEARED_MARKER`
+  = `Signal cleared on ` (a private constant, read through Reflection).
+  - Limit: the literal `SAC/eol` that EolScan writes into `assessment_ref` is a string in code, not a
+    constant, so the contract cannot check it. The staging test of each sac upgrade covers it.
+- If something is missing or changed, the run is skipped and the reason names it, for example
+  `riskregister contract: Risk::STATUSES no longer has "In Treatment"`. A check that throws is refused,
+  never fatal.
+- Settings page: the riskregister and sac rows say "yes (by contract; latest tested: …)" or "no (<reason>; …)".
+- Test hook for the staging negative check only: `PLUGIN_GRCBRIDGE_SOURCE_CONTRACT_FAIL` (`riskregister`, `sac`
+  or `*`) in `config/local_define.php`. Never set it in production.
+- Tests:
+  - new `tests/source_contract_test.php` (41 checks): fake plugins with the expected shape, and one
+    per change;
+  - `guards_test.php`: sac 1.8.2 and riskregister 2.3.4 now pass GR-6 by contract; an untested pre-release
+    does not.
 ## 0.1.2 (2026-12-23)
 
 Final release: identical to 0.1.2-rc1 except the version number. rc1 passed on staging on 2026-12-23 against

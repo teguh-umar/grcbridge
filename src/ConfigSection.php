@@ -292,6 +292,13 @@ final class ConfigSection
                 $label = ($contract['ok'] ? 'yes (by contract; ' : 'no (' . $contract['reason'] . '; ')
                     . 'latest tested: ' . $recent . ')';
             }
+            // 0.1.3: riskregister / sac at SourceContract::MIN or later, not tested: accepted while their contract holds.
+            if (isset(SourceContract::MIN[$plugin]) && $active && SourceContract::byContract($plugin, $version, $list)) {
+                $contract = SourceContract::check($plugin, SourceContract::ALL);
+                $isTested = $contract['ok'];
+                $label = ($contract['ok'] ? 'yes (by contract; ' : 'no (' . $contract['reason'] . '; ')
+                    . 'latest tested: ' . $recent . ')';
+            }
             // backupinfo with its public Api is accepted by contract revision, not by version.
             if ($plugin === 'backupinfo' && $active && Guards::backupApiAvailable()) {
                 $isTested = true;

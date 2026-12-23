@@ -3,6 +3,7 @@
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
 require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
+require_once GRCBRIDGE_ROOT . '/src/SourceContract.php';
 
 use GlpiPlugin\Grcbridge\Guards;
 
@@ -71,8 +72,8 @@ $ok = ['sac' => '1.8.0', 'riskregister' => '2.1.0', 'nvd' => '2.6.0'];
 check('GR-6 sac source, tested versions pass', Guards::sourceVersions('sac_eol_pct', $ok)['ok']);
 check('GR-6 nvd source, tested version passes', Guards::sourceVersions('nvd_critical_os', $ok)['ok']);
 
-$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.9.0', 'riskregister' => '2.1.0']);
-check('GR-6 untested sac fails', !$g['ok'] && str_contains($g['reason'], 'sac 1.9.0 not tested'));
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.7.0', 'riskregister' => '2.1.0']);
+check('GR-6 untested sac below the contract minimum fails', !$g['ok'] && str_contains($g['reason'], 'sac 1.7.0 not tested') && str_contains($g['reason'], 'before 1.8.1'));
 
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.0', 'riskregister' => '2.3.0']);
 check('GR-6 untested riskregister fails', !$g['ok'] && str_contains($g['reason'], 'riskregister 2.3.0'));
@@ -81,10 +82,13 @@ $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1-rc1', 'riskregister'
 check('GR-6 sac 1.8.1-rc1 with riskregister 2.3.3-rc1 is tested (staging 2026-12-23)', $g['ok']);
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1', 'riskregister' => '2.3.3']);
 check('GR-6 sac 1.8.1 with riskregister 2.3.3 (finals of those rcs) is tested', $g['ok']);
+// 0.1.3: newer than the tested lists passes GR-6 by contract; decide() then checks the contract (GR-6b).
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.2', 'riskregister' => '2.3.3']);
-check('GR-6 sac 1.8.2 is not tested', !$g['ok']);
+check('GR-6 sac 1.8.2 passes by contract', $g['ok']);
 $g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.1', 'riskregister' => '2.3.4']);
-check('GR-6 riskregister 2.3.4 is not tested', !$g['ok']);
+check('GR-6 riskregister 2.3.4 passes by contract', $g['ok']);
+$g = Guards::sourceVersions('sac_eol_pct', ['sac' => '1.8.2-rc1', 'riskregister' => '2.3.3']);
+check('GR-6 an untested pre-release (1.8.2-rc1) is not accepted by contract', !$g['ok']);
 
 $g = Guards::sourceVersions('nvd_critical_os', ['nvd' => '2.7.1-rc1']);
 check('GR-6 nvd 2.7.1-rc1 is tested (staging re-run 2026-11-14)', $g['ok']);
@@ -172,7 +176,7 @@ foreach (['backup_unprotected_pct', 'backup_coverage_push'] as $source) {
         !Guards::sourceVersions($source, ['backupinfo' => '0.6.0-rc6'], 0)['ok']);
 }
 check('the backup Api revision does not open other sources',
-    !Guards::sourceVersions('risk_sync', ['riskregister' => '9.9.9'], 1)['ok']);
+    !Guards::sourceVersions('risk_sync', ['riskregister' => '2.0.9'], 1)['ok']);
 check('grcmanager 2.108.0 is tested', Guards::grcmanagerVersion('2.108.0')['ok']);
 check('grcmanager 2.110.0 is tested, 2.109.0 is not', Guards::grcmanagerVersion('2.110.0')['ok'] && !Guards::grcmanagerVersion('2.109.0')['ok']);
 check('grcmanager 2.117.3 is tested, 2.117.2 and 2.111.0 are not', Guards::grcmanagerVersion('2.117.3')['ok'] && !Guards::grcmanagerVersion('2.117.2')['ok'] && !Guards::grcmanagerVersion('2.111.0')['ok']);
@@ -210,7 +214,7 @@ check('sophos_open_tickets needs Api revision 2 (revision 1 is not enough)',
     && Guards::sourceVersions('sophos_open_tickets', ['sophosinfo' => '9.9.9'], 0, 2)['ok']
     && Guards::sourceVersions('sophos_open_tickets', [], 0, 3)['ok']);
 check('the sophos revision gate does not open other sources',
-    !Guards::sourceVersions('sac_eol_pct', ['sac' => '9.9.9'], 0, 3)['ok']
+    !Guards::sourceVersions('sac_eol_pct', ['sac' => '1.0.0'], 0, 3)['ok']
     && !Guards::sourceVersions('drill_overdue_actions', [], 0, 3)['ok']);
 check('sophos Api not available offline', Guards::sophosApiRevision() === 0);
 
