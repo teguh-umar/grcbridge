@@ -1,6 +1,6 @@
 <?php
 // src/ProductSbomPush.php - product_sbom source (0.1.0-rc31): for every Appliance linked to a GitHub repository with a
-// release, imports one CycloneDX SBOM (components + open Dependabot alerts) into grcmanager's Product SBOM tab.
+// release or tag (0.1.4-rc2), imports one CycloneDX SBOM (components + open Dependabot alerts) into grcmanager's Product SBOM tab.
 // Reads githubrepos (SupplyChain::links()/forRepo(), its _repos rows); writes grcmanager ONLY through its own
 // ProductSbom::importSbom() and deleteSbom(), and its own table glpi_plugin_grcbridge_sbompushes. The rules are in
 // Aggregate\ProductSbomPlan (pure, tested offline). Design: githubrepos docs/superpowers/specs/2026-12-16-sbom-sca-design.md.
@@ -167,7 +167,7 @@ final class ProductSbomPush
 
         $c = ProductSbomPlan::counts($plans);
         $message = sprintf(
-            'imported %d; unchanged %d; no release %d; no SBOM %d; too large %d; unmatched alerts %d',
+            'imported %d; unchanged %d; no release or tag %d; no SBOM %d; too large %d; unmatched alerts %d',
             $imported, $c[ProductSbomPlan::UNCHANGED], $c[ProductSbomPlan::NO_RELEASE], $c[ProductSbomPlan::NO_SBOM],
             $c[ProductSbomPlan::TOO_LARGE], $c['unmatched']
         );

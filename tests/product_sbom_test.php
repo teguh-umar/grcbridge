@@ -134,7 +134,15 @@ check('not SPDX: error', P::document('{"bomFormat":"CycloneDX"}', [], 'o/r', 'v1
 // ---- plan ----
 $repo = ['version_kind' => 'release', 'version_name' => 'v1.4.0', 'full_name' => 'example-org/app-one', 'html_url' => 'https://github.com/example-org/app-one'];
 $supply = ['sbom_status' => 'ok', 'sbom_json' => $spdxJson, 'alerts' => $alerts];
-check('plan: a tag alone is not a release', P::plan(['version_kind' => 'tag'] + $repo, $supply, null)['action'] === P::NO_RELEASE);
+// 0.1.4-rc2 (user decision 2026-12-29): a tag is a product version too; its name is the version.
+$tagPlan = P::plan(['version_kind' => 'tag', 'version_name' => 'v1.3.9'] + $repo, $supply, null);
+check('plan: a tag alone is imported', $tagPlan['action'] === P::IMPORT && $tagPlan['version'] === 'v1.3.9');
+check('plan: the tag name is the document version', json_decode($tagPlan['document'], true)['metadata']['component']['version'] === 'v1.3.9');
+check('plan: neither release nor tag (none) is skipped', P::plan(['version_kind' => 'none'] + $repo, $supply, null)['action'] === P::NO_RELEASE);
+check('plan: an empty kind is skipped', P::plan(['version_kind' => ''] + $repo, $supply, null)['action'] === P::NO_RELEASE);
+check('plan: an unknown kind is skipped', P::plan(['version_kind' => 'branch'] + $repo, $supply, null)['action'] === P::NO_RELEASE);
+check('hasVersion: tag with a name', P::hasVersion(['version_kind' => 'tag', 'version_name' => 'v1']));
+check('hasVersion: tag without a name', !P::hasVersion(['version_kind' => 'tag', 'version_name' => ' ']));
 check('plan: no version name', P::plan(['version_name' => ' '] + $repo, $supply, null)['action'] === P::NO_RELEASE);
 check('plan: never read', P::plan($repo, null, null)['action'] === P::NO_SBOM);
 check('plan: SBOM not ok', P::plan($repo, ['sbom_status' => 'no_access', 'sbom_json' => ''] + $supply, null)['action'] === P::NO_SBOM);

@@ -1,5 +1,15 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.4-rc2
+
+- **product_sbom: a repository with only a Git tag also sends its SBOM** (user decision 2026-12-29, amends D3
+  "version = release tag"). The product version is the GitHub release name, or else the tag name. A repository with
+  neither (`version_kind` none) is still skipped.
+- New `ProductSbomPlan::hasVersion()`.
+- The run summary says "no release or tag N". The settings page shows a tag version as "<name> (tag)".
+- Tests: `product_sbom_test.php` 55 → 61 checks. A tag alone is imported under its name; none, an empty kind and an
+  unknown kind are skipped.
+
 ## 0.1.4-rc1
 
 - **githubrepos read through its public Api.** githubrepos 0.3.0-rc3 and later ship `GlpiPlugin\Githubrepos\Api`

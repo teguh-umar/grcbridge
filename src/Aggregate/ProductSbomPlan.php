@@ -16,6 +16,12 @@ final class ProductSbomPlan
     public const NO_SBOM   = 'no_sbom';
     public const TOO_LARGE = 'too_large';
 
+    /**
+     * Repository versions that are a product version: a GitHub release, or else a Git tag (user decision 2026-12-29,
+     * amends D3). Its name is the product version. A repository with neither ('none' or '') is not imported.
+     */
+    public const VERSION_KINDS = ['release', 'tag'];
+
     /** grcmanager's SbomParser limits (2.110.0). */
     public const MAX_BYTES      = 10 * 1024 * 1024;
     public const MAX_COMPONENTS = 10000;
@@ -45,8 +51,8 @@ final class ProductSbomPlan
             'components' => 0, 'vulnerabilities' => 0, 'unmatched' => 0, 'unmatched_ids' => []];
 
         $version = trim((string) ($repo['version_name'] ?? ''));
-        if ((string) ($repo['version_kind'] ?? '') !== 'release' || $version === '') {
-            return ['action' => self::NO_RELEASE, 'reason' => 'no GitHub release (a tag alone is not a product version)'] + $out;
+        if (!self::hasVersion($repo)) {
+            return ['action' => self::NO_RELEASE, 'reason' => 'no GitHub release or tag'] + $out;
         }
         $out['version'] = mb_substr($version, 0, 100);
         if ($supply === null || (string) ($supply['sbom_status'] ?? '') !== 'ok' || (string) ($supply['sbom_json'] ?? '') === '') {
@@ -72,6 +78,13 @@ final class ProductSbomPlan
             return ['action' => self::UNCHANGED] + $out;
         }
         return ['action' => self::IMPORT] + $out;
+    }
+
+    /** The repository has a product version: a release or a tag, with a name. PURE. */
+    public static function hasVersion(array $repo): bool
+    {
+        return in_array((string) ($repo['version_kind'] ?? ''), self::VERSION_KINDS, true)
+            && trim((string) ($repo['version_name'] ?? '')) !== '';
     }
 
     /**

@@ -89,7 +89,7 @@ final class ConfigSection
                     'risk_sync'          => __('grcmanager risks (created and kept in step)', 'grcbridge'),
                     'backup_report_file' => __('Daily backup report file in the grcmanager evidence folder, sub-folder backup-report', 'grcbridge'),
                     'code_repository'    => __('grcmanager Secure development: empty Code repository, from githubrepos', 'grcbridge'),
-                    'product_sbom'       => __('grcmanager Product SBOM: CycloneDX per linked Appliance with a release, from githubrepos', 'grcbridge'),
+                    'product_sbom'       => __('grcmanager Product SBOM: CycloneDX per linked Appliance with a release or tag, from githubrepos', 'grcbridge'),
                     default              => __('grcmanager Backup coverage (Run now only)', 'grcbridge'),
                 };
                 echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
@@ -249,8 +249,9 @@ final class ConfigSection
             . __('Last import', 'grcbridge') . '</th></tr></thead><tbody>';
         foreach (array_slice($links, 0, 200) as $l) {
             $repo = $l['repo'];
-            $isRelease = (string) ($repo['version_kind'] ?? '') === 'release' && trim((string) ($repo['version_name'] ?? '')) !== '';
-            $release = $isRelease ? (string) $repo['version_name'] : __('No release (not imported)', 'grcbridge');
+            $release = Aggregate\ProductSbomPlan::hasVersion($repo)
+                ? (string) $repo['version_name'] . ((string) ($repo['version_kind'] ?? '') === 'tag' ? ' (' . __('tag', 'grcbridge') . ')' : '')
+                : __('No release or tag (not imported)', 'grcbridge');
             $last = $l['last'] === null ? '—' : sprintf(
                 __('%1$s: %2$d components, %3$d findings; unmatched alerts: %4$d', 'grcbridge'),
                 (string) ($l['last']['pushed_at'] ?? ''), (int) $l['last']['components'],
