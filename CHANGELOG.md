@@ -1,5 +1,10 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.5 (2026-12-29)
+
+Final release: identical to 0.1.5-rc1 except the version number. rc1 passed on staging on 2026-12-29 (e2e 18/18,
+crawl 0 problems) with githubrepos 0.4.0-rc1 (Api revision 1) and grcmanager 2.120.0.
+
 ## 0.1.5-rc1
 
 - **New source `cve_tickets`: GLPI tickets for Dependabot alerts** (user decision 2026-12-29, on the githubrepos
