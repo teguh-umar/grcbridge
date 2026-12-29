@@ -1,9 +1,15 @@
 # Changelog — grcbridge (grcbridge)
 
-## 0.1.5 (2026-12-29)
+## 0.1.5-rc2
 
-Final release: identical to 0.1.5-rc1 except the version number. rc1 passed on staging on 2026-12-29 (e2e 18/18,
-crawl 0 problems) with githubrepos 0.4.0-rc1 (Api revision 1) and grcmanager 2.120.0.
+- **The `cve_tickets` source of rc1 is removed** (user decision 2026-12-29, githubrepos T7): Dependabot tickets are
+  made by hand in githubrepos 0.5.0 (ICT Tools > GitHub Repos > Dependabot alerts), so grcbridge makes none. Two
+  automatic and manual ways would give the same CVE two tickets.
+- The code is back to 0.1.4: no CveTickets, CveTicketPlan or front/cvetickets.php; Guards, GrcContract, GithubSource,
+  Cron and the settings page as in 0.1.4.
+- Install cleans up after rc1 (only a staging had it): it deletes the `cve_tickets` mapping row and the two
+  `cve_tickets_*` settings, and drops `glpi_plugin_grcbridge_cvetickets` when it is empty. A table that still holds
+  rows is kept and never written.
 
 ## 0.1.5-rc1
 

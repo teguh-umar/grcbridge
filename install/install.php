@@ -144,31 +144,14 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
-    // 0.1.5: cve_tickets opens GLPI tickets for critical and high Dependabot alerts of linked repositories. One row per
-    // (githubrepos repository, vulnerability id) with its current ticket. Seeded inactive; no ticket until a category and
-    // a requester group are set.
+    // 0.1.5-rc2: the cve_tickets source of 0.1.5-rc1 was removed (user decision 2026-12-29: Dependabot tickets are made
+    // by hand in githubrepos). Undo what rc1 made: its mapping row, its settings, and its table when empty. A table that
+    // still holds rows is kept (it points at GLPI tickets) and is never written again.
+    $DB->delete($table, ['source' => 'cve_tickets']);
+    Config::deleteConfigurationValues('plugin:grcbridge', ['cve_tickets_itilcategories_id', 'cve_tickets_groups_id']);
     $cve = 'glpi_plugin_grcbridge_cvetickets';
-    if (!$DB->tableExists($cve)) {
-        $DB->doQuery("CREATE TABLE `$cve` (
-            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            `repos_id` INT UNSIGNED NOT NULL DEFAULT 0,
-            `vulnerability_id` VARCHAR(64) NOT NULL DEFAULT '',
-            `tickets_id` INT UNSIGNED NOT NULL DEFAULT 0,
-            `severity` VARCHAR(16) NOT NULL DEFAULT '',
-            `state` VARCHAR(16) NOT NULL DEFAULT 'open',
-            `first_seen` TIMESTAMP NULL DEFAULT NULL,
-            `last_seen` TIMESTAMP NULL DEFAULT NULL,
-            `gone_at` TIMESTAMP NULL DEFAULT NULL,
-            PRIMARY KEY (`id`),
-            UNIQUE KEY `repo_vulnerability` (`repos_id`, `vulnerability_id`),
-            KEY `tickets_id` (`tickets_id`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation");
-    }
-    if (countElementsInTable($table, ['source' => 'cve_tickets']) === 0) {
-        $DB->insert($table, [
-            'source' => 'cve_tickets', 'kri_id' => 0, 'is_active' => 0,
-            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
-        ]);
+    if ($DB->tableExists($cve) && countElementsInTable($cve) === 0) {
+        $DB->doQuery("DROP TABLE `$cve`");
     }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
     foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {

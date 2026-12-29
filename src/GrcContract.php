@@ -59,10 +59,6 @@ final class GrcContract
                 ['ProductSbom', 'applianceOfSbom', true, ['int'], 'int'],
                 ['ProductSbom', 'deleteSbom', true, ['int'], 'void'],
             ],
-            // 0.1.5: VEX statements are read (never written) to leave out an Appliance that is not affected.
-            'cve_tickets' => [
-                ['ProductSbom', 'statements', true, ['int'], 'array'],
-            ],
         ];
         if ($source === self::ALL) {
             return array_merge($kri, ...array_values($bySource));
@@ -110,7 +106,6 @@ final class GrcContract
             'risk_sync' => ['glpi_plugin_grcmanager_risks' => ['id', 'title', 'description', 'category', 'probability', 'impact',
                 'residual_probability', 'residual_impact', 'treatment', 'status', 'users_id', 'date_mod']],
             'code_repository' => ['glpi_plugin_grcmanager_applicationsecurities' => ['appliances_id', 'repository_url']],
-            'cve_tickets'     => ['glpi_plugin_grcmanager_vexstatements' => ['appliances_id', 'product_version', 'vulnerability_id', 'component', 'status']],
         ];
         if ($source === self::ALL) {
             return array_merge($kri, ...array_values($bySource));

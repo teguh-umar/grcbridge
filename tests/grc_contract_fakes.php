@@ -40,7 +40,6 @@ namespace FakeGrc\Good {
         public static function importSbom(int $appliancesId, string $version, string $content, string $fileName): array { return []; }
         public static function applianceOfSbom(int $sbomsId): int { return 0; }
         public static function deleteSbom(int $sbomsId): void {}
-        public static function statements(int $appliancesId, string $owner = 'appliances_id'): array { return []; }
     }
 }
 
@@ -91,10 +90,9 @@ namespace FakeGrc\Bad {
     }
     class ProductSbom
     {
-        // deleteSbom() is gone; statements() takes a string.
+        // deleteSbom() is gone.
         public static function importSbom(int $appliancesId, string $version, string $content, string $fileName): array { return []; }
         public static function applianceOfSbom(int $sbomsId): int { return 0; }
-        public static function statements(string $owner): array { return []; }
     }
 }
 

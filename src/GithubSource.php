@@ -21,7 +21,6 @@ final class GithubSource
     public const METHODS = [
         'code_repository' => ['links', 'repository'],
         'product_sbom'    => ['links', 'repository', 'supplyChain'],
-        'cve_tickets'     => ['links', 'repository', 'supplyChain'],
     ];
 
     /**

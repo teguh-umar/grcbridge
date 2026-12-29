@@ -31,7 +31,7 @@ check('latest() keeps the newest three, oldest first',
 
 // ---- the contract against a grcmanager with the expected shape ----
 $sources = ['sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'sophos_open_tickets', 'drill_overdue_actions',
-    'risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom', 'cve_tickets', GrcContract::ALL];
+    'risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom', GrcContract::ALL];
 foreach ($sources as $s) {
     $g = GrcContract::check($s, $allColumns, $good);
     check("contract holds on the expected shape: $s", $g['ok'] && $g['reason'] === '');
@@ -51,8 +51,6 @@ $g = GrcContract::check('code_repository', $allColumns, $bad);
 check('code_repository: saveFor() no longer static is refused', !$g['ok'] && str_contains($g['reason'], 'saveFor() is not static'));
 $g = GrcContract::check('product_sbom', $allColumns, $bad);
 check('product_sbom: deleteSbom() gone is refused', !$g['ok'] && str_contains($g['reason'], 'ProductSbom::deleteSbom() missing'));
-$g = GrcContract::check('cve_tickets', $allColumns, $bad);
-check('cve_tickets: statements() parameter changed type is refused', !$g['ok'] && str_contains($g['reason'], 'statements() parameter 1 is string, expected int'));
 $g = GrcContract::check('backup_report_file', $allColumns, $bad);
 check('backup_report_file: directory() return type changed is refused',
     !$g['ok'] && str_contains($g['reason'], 'directory() returns string, expected ?string'));
@@ -66,9 +64,6 @@ check('a missing KRI column is refused', !$g['ok'] && str_contains($g['reason'],
 check('a KRI column does not concern product_sbom', GrcContract::check('product_sbom', $noUnit, $good)['ok']);
 $noRepoUrl = static fn (string $t, string $c): bool => $c !== 'repository_url';
 check('code_repository needs applicationsecurities.repository_url', !GrcContract::check('code_repository', $noRepoUrl, $good)['ok']);
-$noStatus = static fn (string $t, string $c): bool => !($t === 'glpi_plugin_grcmanager_vexstatements' && $c === 'status');
-check('cve_tickets needs vexstatements.status', !GrcContract::check('cve_tickets', $noStatus, $good)['ok']);
-check('vexstatements.status does not concern product_sbom', GrcContract::check('product_sbom', $noStatus, $good)['ok']);
 $noResidual = static fn (string $t, string $c): bool => $c !== 'residual_impact';
 check('risk_sync needs risks.residual_impact', !GrcContract::check('risk_sync', $noResidual, $good)['ok']);
 check('risks.entities_id is optional (RiskSync tests it itself)',

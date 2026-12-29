@@ -51,7 +51,7 @@ final class Guards
      */
     public const TESTED_GITHUBREPOS_SBOM = ['0.3.0-rc1', '0.3.0'];
     /** Sources that write to no KRI: the guard asks for none, and the settings page offers none. */
-    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom', 'cve_tickets'];
+    public const NO_KRI_SOURCES = ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom'];
 
     /**
      * Installed version of a plugin ('' when unknown or not active). Plugin::getInfo()
@@ -75,8 +75,7 @@ final class Guards
     public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0, int $sophosApiRevision = 0, int $githubApiRevision = 0): array
     {
         // 0.1.4: githubrepos' public Api is the same kind of contract; both sources need revision 1.
-        // 0.1.5: cve_tickets has no legacy path: it needs the Api (the version list below is empty).
-        if (in_array($source, ['code_repository', 'product_sbom', 'cve_tickets'], true) && $githubApiRevision >= 1) {
+        if (in_array($source, ['code_repository', 'product_sbom'], true) && $githubApiRevision >= 1) {
             return ['ok' => true, 'reason' => ''];
         }
 
@@ -107,7 +106,6 @@ final class Guards
             'drill_overdue_actions' => ['drillreport' => self::TESTED_DRILLREPORT],
             'code_repository' => ['githubrepos' => self::TESTED_GITHUBREPOS],
             'product_sbom'    => ['githubrepos' => self::TESTED_GITHUBREPOS_SBOM],
-            'cve_tickets'     => ['githubrepos' => []],
             'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct' => ['sophosinfo' => self::TESTED_SOPHOSINFO],
             'sophos_open_tickets' => ['sophosinfo' => self::TESTED_SOPHOSINFO_TICKETS],
             default           => null,
@@ -418,22 +416,6 @@ final class Guards
                     if (!method_exists('\\GlpiPlugin\\Grcmanager\\ProductSbom', $method)) {
                         return ['ok' => false, 'reason' => 'grcmanager ProductSbom::' . $method . '() missing'];
                     }
-                }
-                break;
-
-            case 'cve_tickets':
-                if (!Plugin::isPluginActive('githubrepos')) {
-                    return ['ok' => false, 'reason' => 'githubrepos plugin not active'];
-                }
-                if (GithubSource::apiRevision() < 1) {
-                    return ['ok' => false, 'reason' => 'githubrepos Api missing (CVE tickets need githubrepos 0.3.0-rc3 or later)'];
-                }
-                $g = GithubSource::checkMethods('cve_tickets');
-                if (!$g['ok']) {
-                    return $g;
-                }
-                if (!method_exists('\\GlpiPlugin\\Grcmanager\\ProductSbom', 'statements')) {
-                    return ['ok' => false, 'reason' => 'grcmanager ProductSbom::statements() missing'];
                 }
                 break;
 
