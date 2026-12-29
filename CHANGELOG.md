@@ -1,5 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.4 (2026-12-29)
+
+Final release: identical to 0.1.4-rc2 except the version number. rc1 and rc2 passed on staging on 2026-12-29 with
+githubrepos 0.3.0-rc3 and grcmanager 2.120.0. A read-only check against githubrepos 0.4.0-rc1 (same Api, VERSION 1 /
+REVISION 1) also passed.
+
 ## 0.1.4-rc2
 
 - **product_sbom: a repository with only a Git tag also sends its SBOM** (user decision 2026-12-29, amends D3
