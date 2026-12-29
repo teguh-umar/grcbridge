@@ -1,5 +1,31 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.5-rc1
+
+- **New source `cve_tickets`: GLPI tickets for Dependabot alerts** (user decision 2026-12-29, on the githubrepos
+  session's proposal). Off by default, like every source.
+  - **What gets a ticket.** One ticket per repository and vulnerability (the CVE, else the GHSA id) of every GitHub
+    repository linked to an Appliance. Only critical and high alerts get one. The ticket is linked to every Appliance
+    that uses the repository. It is an incident in the repository's entity, with urgency 5 for critical and 4 for
+    high.
+  - **Settings.** The ticket category and the requester group are set on the grcbridge settings page (new
+    `front/cvetickets.php`, ids only). No ticket is made until both are set.
+  - **VEX.** An Appliance whose grcmanager VEX statement says `not_affected` or `fixed` is left out. With no
+    Appliance left, there is no ticket. The statement is chosen as grcmanager does: component before product,
+    version before all versions, the latest among equals. A statement grcbridge cannot match does not count.
+  - **When GitHub no longer reports the alert**, the ticket gets one followup and is never solved by grcbridge.
+  - **When the alert comes back after its ticket was solved or closed**, a new ticket is made and linked to the old
+    one. A ticket closed while the alert is still reported is left alone.
+  - **Limits.** At most 50 new tickets per run: critical first, then the highest CVSS; the rest wait for the next
+    run. A repository whose alerts could not be read is left alone.
+  - **Reads and writes.** githubrepos is read only through its Api; this source needs Api revision 1 and has no
+    legacy path. grcmanager is read through `ProductSbom::statements()`, which is added to GrcContract with the
+    `vexstatements` columns. Writes go only through core Ticket, Item_Ticket, Ticket_Ticket and ITILFollowup, and to
+    the new table `glpi_plugin_grcbridge_cvetickets`. Nothing is written to githubrepos or grcmanager.
+- New `src/Aggregate/CveTicketPlan.php` (the rules, pure) and `src/CveTickets.php` (the run). The source runs in the
+  daily PushKri task after product_sbom.
+- Tests: new `cve_tickets_test.php` (43 checks). guards, contract and GithubSource tests are extended.
+
 ## 0.1.4 (2026-12-29)
 
 Final release: identical to 0.1.4-rc2 except the version number. rc1 and rc2 passed on staging on 2026-12-29 with

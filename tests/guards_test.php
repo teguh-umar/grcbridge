@@ -158,7 +158,13 @@ $d = Guards::decide([
 check('decide unmapped KRI fails', !$d['ok']);
 
 // ---- sources without a KRI ----
-check('push, risk_sync, the report file, code_repository and product_sbom need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom']);
+check('push, risk_sync, the report file, code_repository, product_sbom and cve_tickets need no KRI', Guards::NO_KRI_SOURCES === ['risk_sync', 'backup_coverage_push', 'backup_report_file', 'code_repository', 'product_sbom', 'cve_tickets']);
+// 0.1.5: cve_tickets runs only with the githubrepos Api (no version list, no legacy path).
+check('cve_tickets: githubrepos Api revision 1 opens it', Guards::sourceVersions('cve_tickets', ['githubrepos' => '0.2.0'], 0, 0, 1)['ok']);
+check('cve_tickets: no githubrepos version opens it without the Api', !Guards::sourceVersions('cve_tickets', ['githubrepos' => '0.3.0'])['ok']
+    && !Guards::sourceVersions('cve_tickets', ['githubrepos' => '0.2.0'])['ok']);
+check('cve_tickets: other Api revisions do not open it', !Guards::sourceVersions('cve_tickets', ['githubrepos' => ''], 9, 9, 0)['ok']);
+check('cve_tickets classes fail offline (githubrepos not active)', str_contains(Guards::sourceClasses('cve_tickets')['reason'], 'githubrepos plugin not active'));
 // rc29: code_repository is gated by the githubrepos version list (no Api contract there).
 check('code_repository: githubrepos 0.2.0 is tested', Guards::sourceVersions('code_repository', ['githubrepos' => '0.2.0'])['ok']);
 check('code_repository: githubrepos 0.1.9 is not tested', !Guards::sourceVersions('code_repository', ['githubrepos' => '0.1.9'])['ok']);

@@ -90,6 +90,7 @@ final class ConfigSection
                     'backup_report_file' => __('Daily backup report file in the grcmanager evidence folder, sub-folder backup-report', 'grcbridge'),
                     'code_repository'    => __('grcmanager Secure development: empty Code repository, from githubrepos', 'grcbridge'),
                     'product_sbom'       => __('grcmanager Product SBOM: CycloneDX per linked Appliance with a release or tag, from githubrepos', 'grcbridge'),
+                    'cve_tickets'        => __('GLPI tickets: one per repository and critical or high vulnerability, from githubrepos', 'grcbridge'),
                     default              => __('grcmanager Backup coverage (Run now only)', 'grcbridge'),
                 };
                 echo '<label class="form-label">' . __('Target', 'grcbridge') . '</label>';
@@ -155,6 +156,9 @@ final class ConfigSection
             }
             if ($source === 'product_sbom') {
                 self::renderProductSbom();
+            }
+            if ($source === 'cve_tickets') {
+                self::renderCveTickets();
             }
             echo '</div></div>';
         }
@@ -259,6 +263,58 @@ final class ConfigSection
             );
             echo '<tr><td>' . htmlescape($l['appliance']) . '</td><td>' . htmlescape((string) ($repo['full_name'] ?? ''))
                 . '</td><td>' . htmlescape($release) . '</td><td>' . htmlescape($last) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+
+    /**
+     * cve_tickets (0.1.5): the ticket category and requester group (ids only in the POST), then the tracked
+     * vulnerabilities, read from the database only.
+     */
+    private static function renderCveTickets(): void
+    {
+        global $DB;
+        if (!$DB->tableExists(CveTickets::TABLE)) {
+            return;
+        }
+        $set = CveTickets::settings();
+        echo '<h6 class="mt-3">' . __('Ticket settings', 'grcbridge') . '</h6>';
+        echo '<p class="form-text">' . __('No ticket is made until both are set. Critical and high alerts only; at most 50 new tickets per run. '
+            . 'An Appliance whose grcmanager VEX statement says not_affected or fixed is left out. GRC Bridge never solves a ticket.', 'grcbridge') . '</p>';
+        if (Session::haveRight(self::RIGHT, UPDATE)) {
+            echo '<form method="post" class="row g-2 align-items-end" action="' . htmlescape(Plugin::getWebDir('grcbridge') . '/front/cvetickets.php') . '">';
+            echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]);
+            echo '<div class="col-md-4"><label class="form-label">' . __('Ticket category', 'grcbridge') . '</label>';
+            echo \ITILCategory::dropdown(['name' => 'itilcategories_id', 'value' => $set['itilcategories_id'], 'entity' => 0, 'entity_sub' => true, 'display' => false]);
+            echo '</div><div class="col-md-4"><label class="form-label">' . __('Requester group', 'grcbridge') . '</label>';
+            echo \Group::dropdown(['name' => 'groups_id', 'value' => $set['groups_id'], 'entity' => 0, 'entity_sub' => true,
+                'condition' => ['is_requester' => 1], 'display' => false]);
+            echo '</div><div class="col-md-2"><button type="submit" name="save_settings" value="1" class="btn btn-secondary w-100">'
+                . __('Save', 'grcbridge') . '</button></div></form>';
+        } else {
+            echo '<p class="small">' . htmlescape(sprintf('%s: %s; %s: %s', __('Ticket category', 'grcbridge'),
+                $set['itilcategories_id'] > 0 ? \Dropdown::getDropdownName('glpi_itilcategories', $set['itilcategories_id']) : '-',
+                __('Requester group', 'grcbridge'),
+                $set['groups_id'] > 0 ? \Dropdown::getDropdownName('glpi_groups', $set['groups_id']) : '-')) . '</p>';
+        }
+
+        $rows = CveTickets::tracked(100);
+        if ($rows === []) {
+            return;
+        }
+        $done = array_merge(\Ticket::getSolvedStatusArray(), \Ticket::getClosedStatusArray());
+        echo '<h6 class="mt-3">' . __('Tracked vulnerabilities', 'grcbridge') . '</h6>';
+        echo '<table class="table table-sm"><thead><tr><th>' . __('Repository', 'grcbridge') . '</th><th>' . __('Vulnerability', 'grcbridge')
+            . '</th><th>' . __('Severity', 'grcbridge') . '</th><th>' . __('Ticket', 'grcbridge') . '</th><th>' . __('State', 'grcbridge')
+            . '</th></tr></thead><tbody>';
+        foreach ($rows as $r) {
+            $tid = (int) $r['tickets_id'];
+            $ticket = $tid <= 0 ? '-' : '<a href="' . htmlescape(\Ticket::getFormURLWithID($tid)) . '">#' . $tid . '</a>'
+                . ($r['status'] === null || (int) $r['is_deleted'] === 1 ? ' ' . htmlescape(__('(deleted)', 'grcbridge'))
+                    : (in_array((int) $r['status'], $done, true) ? ' ' . htmlescape(__('(solved or closed)', 'grcbridge')) : ''));
+            $state = (string) $r['state'] === Aggregate\CveTicketPlan::STATE_GONE ? __('No longer reported', 'grcbridge') : __('Reported', 'grcbridge');
+            echo '<tr><td>#' . (int) $r['repos_id'] . '</td><td>' . htmlescape((string) $r['vulnerability_id']) . '</td><td>'
+                . htmlescape((string) $r['severity']) . '</td><td>' . $ticket . '</td><td>' . htmlescape($state) . '</td></tr>';
         }
         echo '</tbody></table>';
     }

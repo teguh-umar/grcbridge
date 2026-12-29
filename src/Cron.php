@@ -32,7 +32,7 @@ final class Cron extends \CommonGLPI
     public const DAILY_SOURCES = [
         'sac_eol_pct', 'nvd_critical_os', 'backup_unprotected_pct', 'drill_overdue_actions',
         'sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets',
-        'risk_sync', 'backup_report_file', 'code_repository', 'product_sbom',
+        'risk_sync', 'backup_report_file', 'code_repository', 'product_sbom', 'cve_tickets',
     ];
 
     public static function getTypeName($nb = 0)
@@ -43,7 +43,7 @@ final class Cron extends \CommonGLPI
     public static function cronInfo($name)
     {
         return match ($name) {
-            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager, write the daily backup report file, fill empty code repository addresses, and import product SBOMs', 'grcbridge')],
+            'PushKri' => ['description' => __('Push SAC EOL %, nvd critical OS CVE, backup, drill and Sophos KRIs, and Risk Register risks into grcmanager, write the daily backup report file, fill empty code repository addresses, import product SBOMs, and open tickets for critical and high Dependabot alerts', 'grcbridge')],
             default   => [],
         };
     }
@@ -144,6 +144,8 @@ final class Cron extends \CommonGLPI
                 $res = CodeRepository::run();
             } elseif ($source === 'product_sbom') {
                 $res = ProductSbomPush::run();
+            } elseif ($source === 'cve_tickets') {
+                $res = CveTickets::run();
             } elseif (in_array($source, SophosKri::METRICS, true)) {
                 $res = self::runSophos($source, $mapping);
             } elseif ($source === 'sophos_open_tickets') {

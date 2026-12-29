@@ -144,6 +144,32 @@ function plugin_grcbridge_install()
             'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
         ]);
     }
+    // 0.1.5: cve_tickets opens GLPI tickets for critical and high Dependabot alerts of linked repositories. One row per
+    // (githubrepos repository, vulnerability id) with its current ticket. Seeded inactive; no ticket until a category and
+    // a requester group are set.
+    $cve = 'glpi_plugin_grcbridge_cvetickets';
+    if (!$DB->tableExists($cve)) {
+        $DB->doQuery("CREATE TABLE `$cve` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `repos_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `vulnerability_id` VARCHAR(64) NOT NULL DEFAULT '',
+            `tickets_id` INT UNSIGNED NOT NULL DEFAULT 0,
+            `severity` VARCHAR(16) NOT NULL DEFAULT '',
+            `state` VARCHAR(16) NOT NULL DEFAULT 'open',
+            `first_seen` TIMESTAMP NULL DEFAULT NULL,
+            `last_seen` TIMESTAMP NULL DEFAULT NULL,
+            `gone_at` TIMESTAMP NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `repo_vulnerability` (`repos_id`, `vulnerability_id`),
+            KEY `tickets_id` (`tickets_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation");
+    }
+    if (countElementsInTable($table, ['source' => 'cve_tickets']) === 0) {
+        $DB->insert($table, [
+            'source' => 'cve_tickets', 'kri_id' => 0, 'is_active' => 0,
+            'date_creation' => date('Y-m-d H:i:s'), 'date_mod' => date('Y-m-d H:i:s'),
+        ]);
+    }
     // Unreleased: three sophosinfo KRI sources, seeded inactive and unmapped (idempotent).
     foreach (['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct', 'sophos_open_tickets'] as $kriSource) {
         if (countElementsInTable($table, ['source' => $kriSource]) === 0) {

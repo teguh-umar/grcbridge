@@ -27,6 +27,9 @@ check('apiRevision is 0 without githubrepos', G::apiRevision() === 0);
 // ---- checkMethods ----
 check('code_repository methods ok on a full Api', G::checkMethods('code_repository', '\\FakeGh\\ApiGood')['ok']);
 check('product_sbom methods ok on a full Api', G::checkMethods('product_sbom', '\\FakeGh\\ApiGood')['ok']);
+check('cve_tickets methods ok on a full Api', G::checkMethods('cve_tickets', '\\FakeGh\\ApiGood')['ok']);
+$r = G::checkMethods('cve_tickets', '\\FakeGh\\ApiNoSupply');
+check('cve_tickets refused without supplyChain()', !$r['ok'] && $r['reason'] === 'githubrepos Api::supplyChain() missing');
 check('code_repository needs no supplyChain()', G::checkMethods('code_repository', '\\FakeGh\\ApiNoSupply')['ok']);
 $r = G::checkMethods('product_sbom', '\\FakeGh\\ApiNoSupply');
 check('product_sbom refused without supplyChain()', !$r['ok'] && $r['reason'] === 'githubrepos Api::supplyChain() missing');
