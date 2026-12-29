@@ -82,7 +82,7 @@ final class CveTickets
         foreach ($DB->request([
             'SELECT' => ['id', 'name'],
             'FROM'   => \Appliance::getTable(),
-            'WHERE'  => ['id' => array_keys($applianceIds), 'is_deleted' => 0, 'is_template' => 0],
+            'WHERE'  => ['id' => array_keys($applianceIds), 'is_deleted' => 0],
         ]) as $row) {
             $names[(int) $row['id']] = (string) $row['name'];
         }
