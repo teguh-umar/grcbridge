@@ -178,6 +178,10 @@ final class ConfigSection
             echo '<p class="text-danger small mt-2">' . htmlescape('code_repository: ' . $e->getMessage()) . '</p>';
             return;
         }
+        if ($current['error'] !== '') {
+            echo '<p class="text-danger small mt-2">' . htmlescape('code_repository: ' . $current['error']) . '</p>';
+            return;
+        }
         $rows = array_filter(
             $current['plan'],
             static fn (array $r): bool => count($r['candidates']) > 1
@@ -303,6 +307,11 @@ final class ConfigSection
             if ($plugin === 'backupinfo' && $active && Guards::backupApiAvailable()) {
                 $isTested = true;
                 $label = 'yes (Api revision ' . Guards::backupApiRevision() . ')';
+            }
+            // 0.1.4: githubrepos with its public Api (0.3.0-rc3 and later) is accepted by contract revision.
+            if ($plugin === 'githubrepos' && $active && GithubSource::apiRevision() >= 1) {
+                $isTested = true;
+                $label = 'yes (Api revision ' . GithubSource::apiRevision() . ')';
             }
             // sophosinfo with its public Api: coverage sources need revision 1, tickets revision 2.
             if ($plugin === 'sophosinfo' && $active && Guards::sophosApiRevision() >= 1) {

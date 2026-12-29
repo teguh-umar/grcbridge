@@ -16,10 +16,15 @@ final class CodeRepository
     /**
      * The plan for every Appliance with at least one repository link, plus the Appliance names.
      *
-     * @return array{plan: array<int, array>, names: array<int, string>, repos: array<int, array>}
+     * @return array{plan: array<int, array>, names: array<int, string>, repos: array<int, array>, error: string}
+     *         error: githubrepos could not be read (Api ok = false); the plan is then empty and nothing is written
      */
     public static function currentPlan(): array
     {
+        if (GithubSource::apiRevision() >= 1) {
+            return self::currentPlanFromApi();
+        }
+
         global $DB;
 
         $links = [];
@@ -64,6 +69,57 @@ final class CodeRepository
             }
         }
 
+        return self::finish($planLinks, $repos, $names);
+    }
+
+    /**
+     * 0.1.4: githubrepos read only through its Api (links(), repository()). The Api already leaves out
+     * Appliances in the trash and repositories it no longer has.
+     */
+    private static function currentPlanFromApi(): array
+    {
+        global $DB;
+
+        $answer = GithubSource::links();
+        if (empty($answer['ok'])) {
+            return ['plan' => [], 'names' => [], 'repos' => [],
+                'error' => 'githubrepos links could not be read (' . (string) ($answer['error'] ?? '') . ')'];
+        }
+        $links = GithubSource::codeLinks((array) ($answer['links'] ?? []));
+
+        $repos = [];
+        foreach (array_values(array_unique(array_map(static fn (array $l): int => $l['repos_id'], $links))) as $id) {
+            $repo = GithubSource::repository($id);
+            if ($repo !== null) {
+                $repos[$id] = ['html_url' => (string) ($repo['html_url'] ?? ''), 'full_name' => (string) ($repo['full_name'] ?? '')];
+            }
+        }
+
+        $applianceIds = array_values(array_unique(array_map(static fn (array $l): int => $l['appliances_id'], $links)));
+        $names = [];
+        if ($applianceIds !== []) {
+            foreach ($DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM'   => \Appliance::getTable(),
+                'WHERE'  => ['id' => $applianceIds, 'is_deleted' => 0],
+            ]) as $row) {
+                $names[(int) $row['id']] = (string) $row['name'];
+            }
+        }
+
+        $planLinks = array_values(array_filter(
+            $links,
+            static fn (array $l): bool => isset($repos[$l['repos_id']], $names[$l['appliances_id']])
+        ));
+
+        return self::finish($planLinks, $repos, $names);
+    }
+
+    /** The existing sheets (read only), then the plan. */
+    private static function finish(array $planLinks, array $repos, array $names): array
+    {
+        global $DB;
+
         // Existing sheets (read only): appliances_id => repository_url.
         $profiles = [];
         if ($names !== []) {
@@ -80,6 +136,7 @@ final class CodeRepository
             'plan'  => CodeRepositoryPlan::plan($planLinks, $repos, $profiles, self::choices()),
             'names' => $names,
             'repos' => $repos,
+            'error' => '',
         ];
     }
 
@@ -91,6 +148,9 @@ final class CodeRepository
     public static function run(): array
     {
         $current = self::currentPlan();
+        if ($current['error'] !== '') {
+            return ['ok' => false, 'status' => 'error', 'value' => null, 'message' => $current['error'] . '; nothing written'];
+        }
         $plan = $current['plan'];
         if ($plan === []) {
             return ['ok' => false, 'status' => 'skipped', 'value' => null,

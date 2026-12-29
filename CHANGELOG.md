@@ -1,5 +1,28 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.4-rc1
+
+- **githubrepos read through its public Api.** githubrepos 0.3.0-rc3 and later ship `GlpiPlugin\Githubrepos\Api`
+  (VERSION 1, REVISION only goes up, keys only added), on the same rules as backupinfo's and sophosinfo's Api.
+  - With `Api::VERSION` 1 and `REVISION` >= 1, code_repository and product_sbom pass GR-6 by the Api revision,
+    whatever the githubrepos version, so a new githubrepos release needs no grcbridge release.
+  - Then grcbridge reads githubrepos only through `Api::links()`, `repository()` and `supplyChain()` (new
+    `src/GithubSource.php`). No githubrepos table or internal class (RepoMap, SupplyChain, Repo) is read.
+  - GR-3 checks that those methods are there and public static.
+  - code_repository keeps its rule: only links a person made (`how` confirmed or both), the earliest link row first.
+    Links made only by the Git URL or the GitHub topic are still left out.
+  - product_sbom keeps using every link. Nothing from githubrepos is sent as a VEX statement.
+- **A read githubrepos could not do (Api `ok` = false) writes nothing and forgets nothing.**
+  - code_repository: the run ends with status error and the reason, and the settings page shows it.
+  - product_sbom: if the links cannot be read, the run ends with status error and imports nothing. If one
+    repository's supply chain cannot be read, that link is skipped with the reason. No push row and no grcmanager SBOM
+    is removed.
+- A githubrepos without the Api (0.2.0, 0.3.0-rc1, 0.3.0-rc2) is still read the old way, only on the versions in
+  the tested lists, which are unchanged.
+- Settings page: the githubrepos row says "yes (Api revision N)".
+- Tests: new `tests/github_source_test.php` (33 checks): Api method checks with fake classes, the link rule, the
+  "never read" case, and GR-6 with and without the Api.
+
 ## 0.1.3 (2026-12-24)
 
 Final release: identical to 0.1.3-rc1 except the version number. rc1 passed on staging on 2026-12-24 (riskregister

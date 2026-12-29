@@ -2,6 +2,7 @@
 // tests/source_contract_test.php — 0.1.3: riskregister and sac accepted by contract instead of by version list. Offline.
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GithubSource.php';
 require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 require_once GRCBRIDGE_ROOT . '/src/SourceContract.php';
 require __DIR__ . '/source_contract_fakes.php';

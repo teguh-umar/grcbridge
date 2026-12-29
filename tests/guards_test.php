@@ -2,6 +2,7 @@
 // tests/guards_test.php — pure guard decision table, offline.
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GithubSource.php';
 require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 require_once GRCBRIDGE_ROOT . '/src/SourceContract.php';
 

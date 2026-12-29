@@ -16,11 +16,18 @@ final class ProductSbomPush
      * The links with their repository row and the last push for the repository's current version. No document is
      * built here (the settings page uses it).
      *
+     * With the githubrepos Api (0.1.4) a links() read the Api could not do throws: the cron run and the page
+     * report it, and nothing is imported or forgotten.
+     *
      * @return list<array{appliances_id:int, appliance:string, repos_id:int, repo:array, last:?array}>
      */
     public static function links(): array
     {
         global $DB;
+
+        if (GithubSource::apiRevision() >= 1) {
+            return self::linksFromApi();
+        }
 
         $links = \GlpiPlugin\Githubrepos\SupplyChain::links();
         if ($links === []) {
@@ -59,6 +66,53 @@ final class ProductSbomPush
         return $out;
     }
 
+    /** 0.1.4: the links and repositories through the githubrepos Api only (links(), repository()). */
+    private static function linksFromApi(): array
+    {
+        global $DB;
+
+        $answer = GithubSource::links();
+        if (empty($answer['ok'])) {
+            throw new \RuntimeException('githubrepos links could not be read (' . (string) ($answer['error'] ?? '') . ')');
+        }
+        $links = (array) ($answer['links'] ?? []);
+        if ($links === []) {
+            return [];
+        }
+        $repos = [];
+        foreach (array_values(array_unique(array_map(static fn (array $l): int => (int) $l['repos_id'], $links))) as $id) {
+            $repo = GithubSource::repository($id);
+            if ($repo !== null) {
+                $repos[$id] = $repo;
+            }
+        }
+        $applianceIds = array_values(array_unique(array_map(static fn (array $l): int => (int) $l['appliances_id'], $links)));
+        $names = [];
+        foreach ($DB->request([
+            'SELECT' => ['id', 'name'],
+            'FROM'   => \Appliance::getTable(),
+            'WHERE'  => ['id' => $applianceIds, 'is_deleted' => 0],
+        ]) as $row) {
+            $names[(int) $row['id']] = (string) $row['name'];
+        }
+
+        $out = [];
+        $seen = [];
+        foreach ($links as $l) {
+            $a = (int) $l['appliances_id'];
+            $r = (int) $l['repos_id'];
+            // One row per (Appliance, repository): the Api gives one link per way it was made.
+            if (!isset($repos[$r], $names[$a]) || isset($seen[$a . '|' . $r])) {
+                continue;
+            }
+            $seen[$a . '|' . $r] = true;
+            $version = mb_substr(trim((string) ($repos[$r]['version_name'] ?? '')), 0, 100);
+            $out[] = ['appliances_id' => $a, 'appliance' => $names[$a], 'repos_id' => $r, 'repo' => $repos[$r],
+                'last' => $version === '' ? null : self::lastPush($a, $r, $version)];
+        }
+        return $out;
+    }
+
     /**
      * Import what changed. One link's failure never stops the others.
      *
@@ -66,7 +120,12 @@ final class ProductSbomPush
      */
     public static function run(): array
     {
-        $links = self::links();
+        try {
+            $links = self::links();
+        } catch (\RuntimeException $e) {
+            return ['ok' => false, 'status' => 'error', 'value' => null,
+                'message' => mb_substr($e->getMessage() . '; nothing imported', 0, 255)];
+        }
         if ($links === []) {
             return ['ok' => false, 'status' => 'skipped', 'value' => null,
                 'message' => 'no Appliance has a GitHub repository link in githubrepos; nothing imported'];
@@ -76,8 +135,20 @@ final class ProductSbomPush
         $imported = 0;
         $errors = [];
         $unmatched = [];
+        $viaApi = GithubSource::apiRevision() >= 1;
         foreach ($links as $l) {
-            $supply = \GlpiPlugin\Githubrepos\SupplyChain::forRepo($l['repos_id']);
+            if ($viaApi) {
+                $answer = GithubSource::supplyChain($l['repos_id']);
+                if (empty($answer['ok'])) {
+                    // Could not read: import nothing and forget nothing for this link.
+                    $errors[] = sprintf('Appliance #%d: githubrepos supply chain could not be read (%s)',
+                        $l['appliances_id'], (string) ($answer['error'] ?? ''));
+                    continue;
+                }
+                $supply = GithubSource::supplyForPlan($answer);
+            } else {
+                $supply = \GlpiPlugin\Githubrepos\SupplyChain::forRepo($l['repos_id']);
+            }
             $plan = ProductSbomPlan::plan($l['repo'], $supply, $l['last']);
             $plans[] = $plan;
             foreach ($plan['unmatched_ids'] as $id) {

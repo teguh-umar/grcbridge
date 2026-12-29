@@ -39,7 +39,11 @@ final class Guards
     public const TESTED_SOPHOSINFO   = ['0.2.0-rc1', '0.2.0-rc2', '0.2.0', '0.3.0-rc1', '0.3.0-rc2', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2', '0.4.0-rc1', '0.4.0'];
     /** sophosinfo ships Api::ticketSummary() (revision 2) in 0.3.0. Listed ahead of the staging check, like the line above. */
     public const TESTED_SOPHOSINFO_TICKETS = ['0.3.0-rc1', '0.3.0', '0.3.1-rc1', '0.3.1', '0.3.2-rc1', '0.3.2-rc2', '0.3.2', '0.4.0-rc1', '0.4.0'];
-    /** githubrepos: repository links (RepoMap::links()) and their web address, read for code_repository (rc29). */
+    /**
+     * githubrepos: repository links (RepoMap::links()) and their web address, read for code_repository (rc29).
+     * From 0.1.4 these two lists matter only for a githubrepos without its public Api (0.3.0-rc3 and later ship
+     * it): with Api::VERSION 1 and REVISION >= 1 the revision is the guard (sourceVersions(), GithubSource).
+     */
     public const TESTED_GITHUBREPOS  = ['0.2.0'];
     /**
      * githubrepos: SupplyChain::links() and forRepo() (SBOM + open Dependabot alerts), read for product_sbom (rc31).
@@ -68,8 +72,13 @@ final class Guards
      *
      * @param array<string,string> $versions plugin key => installed version
      */
-    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0, int $sophosApiRevision = 0): array
+    public static function sourceVersions(string $source, array $versions, int $backupApiRevision = 0, int $sophosApiRevision = 0, int $githubApiRevision = 0): array
     {
+        // 0.1.4: githubrepos' public Api is the same kind of contract; both sources need revision 1.
+        if (in_array($source, ['code_repository', 'product_sbom'], true) && $githubApiRevision >= 1) {
+            return ['ok' => true, 'reason' => ''];
+        }
+
         // sophosinfo's public Api is the same kind of contract (VERSION 1, REVISION only goes up): the
         // coverage sources need revision 1, the ticket source revision 2 (ticketSummary()).
         if (in_array($source, ['sophos_uncovered_pct', 'sophos_unhealthy_pct', 'sophos_stale_pct'], true) && $sophosApiRevision >= 1) {
@@ -366,10 +375,15 @@ final class Guards
                 if (!Plugin::isPluginActive('githubrepos')) {
                     return ['ok' => false, 'reason' => 'githubrepos plugin not active'];
                 }
-                if (!method_exists('\\GlpiPlugin\\Githubrepos\\RepoMap', 'links')) {
+                if (GithubSource::apiRevision() >= 1) {
+                    $g = GithubSource::checkMethods('code_repository');
+                    if (!$g['ok']) {
+                        return $g;
+                    }
+                } elseif (!method_exists('\\GlpiPlugin\\Githubrepos\\RepoMap', 'links')) {
                     return ['ok' => false, 'reason' => 'githubrepos RepoMap::links() missing'];
                 }
-                if (!class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
+                if (GithubSource::apiRevision() < 1 && !class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
                     return ['ok' => false, 'reason' => 'githubrepos Repo class missing'];
                 }
                 foreach (['getForAppliance', 'saveFor', 'getTable'] as $method) {
@@ -383,13 +397,20 @@ final class Guards
                 if (!Plugin::isPluginActive('githubrepos')) {
                     return ['ok' => false, 'reason' => 'githubrepos plugin not active'];
                 }
-                foreach (['links', 'forRepo'] as $method) {
-                    if (!method_exists('\\GlpiPlugin\\Githubrepos\\SupplyChain', $method)) {
-                        return ['ok' => false, 'reason' => 'githubrepos SupplyChain::' . $method . '() missing (needs githubrepos 0.3.0)'];
+                if (GithubSource::apiRevision() >= 1) {
+                    $g = GithubSource::checkMethods('product_sbom');
+                    if (!$g['ok']) {
+                        return $g;
                     }
-                }
-                if (!class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
-                    return ['ok' => false, 'reason' => 'githubrepos Repo class missing'];
+                } else {
+                    foreach (['links', 'forRepo'] as $method) {
+                        if (!method_exists('\\GlpiPlugin\\Githubrepos\\SupplyChain', $method)) {
+                            return ['ok' => false, 'reason' => 'githubrepos SupplyChain::' . $method . '() missing (needs githubrepos 0.3.0)'];
+                        }
+                    }
+                    if (!class_exists('\\GlpiPlugin\\Githubrepos\\Repo')) {
+                        return ['ok' => false, 'reason' => 'githubrepos Repo class missing'];
+                    }
                 }
                 foreach (['importSbom', 'deleteSbom', 'applianceOfSbom'] as $method) {
                     if (!method_exists('\\GlpiPlugin\\Grcmanager\\ProductSbom', $method)) {
@@ -482,7 +503,7 @@ final class Guards
             }
         }
 
-        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision());
+        $g = self::sourceVersions($ctx['source'], (array) ($ctx['source_versions'] ?? []), self::backupApiRevision(), self::sophosApiRevision(), GithubSource::apiRevision());
         if (!$g['ok']) {
             return $g;
         }

@@ -2,6 +2,7 @@
 // tests/sophos_kri_test.php — pure core of the three sophosinfo KRIs and their guards, offline.
 require __DIR__ . '/bootstrap.php';
 require GRCBRIDGE_ROOT . '/src/Guards.php';
+require_once GRCBRIDGE_ROOT . '/src/GithubSource.php';
 require_once GRCBRIDGE_ROOT . '/src/GrcContract.php';
 require_once GRCBRIDGE_ROOT . '/src/SourceContract.php';
 require GRCBRIDGE_ROOT . '/src/Aggregate/SophosKri.php';
