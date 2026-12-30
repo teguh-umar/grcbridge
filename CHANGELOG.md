@@ -1,5 +1,11 @@
 # Changelog — grcbridge (grcbridge)
 
+## 0.1.5 (2026-12-30)
+
+Final release: identical to 0.1.5-rc2 except the version number. The code is that of 0.1.4; the install also
+cleans up after 0.1.5-rc1 (`cve_tickets` mapping row, its two settings, and the empty
+`glpi_plugin_grcbridge_cvetickets` table). rc2 passed on staging on 2026-12-29.
+
 ## 0.1.5-rc2
 
 - **The `cve_tickets` source of rc1 is removed** (user decision 2026-12-29, githubrepos T7): Dependabot tickets are
